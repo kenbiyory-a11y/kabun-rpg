@@ -99,6 +99,12 @@ voiceSet("そんざいしない こえ");ok(pickVoice("ja").name.includes("Nanam
 ok(voiceLabel(VOICE.list[1])==="Nanami (Natural)"&&voiceLabel(VOICE.list[0])==="Haruka","表示名を短くする: "+voiceLabel(VOICE.list[1]));
 voiceSet("");VOICE.list=[];VOICE.ja=false;
 
+console.log("== 4e2. キャラの絵 の 一覧（CHAR_FILES） ==");
+__imgs.length=0;preloadChars();
+ok(CHAR_FILES.length>0&&CHAR_FILES.every(id=>id in CHARS)&&__imgs.length===CHAR_FILES.length&&CHAR_FILES.every(id=>__imgs.includes(`./img/chars/${id}.png`)),"起動時に 読みに行くのは 絵が ある id（CHAR_FILES）だけ: "+__imgs.length);
+ok(!__imgs.some(s=>/shell|keroon|sameen|ura_|papa|mama|kid/.test(s)),"絵が 無い キャラ（から・ケローン・うらボス・かぞく など）は 探しに行かない");
+ok(spriteHtml("keroon")==="🐸"&&spriteHtml("kabun_egg")==="🥚","読めるまでは 絵文字で 出る");CHAR_OK.kabun_egg=true;ok(spriteHtml("kabun_egg").includes("img/chars/kabun_egg.png"),"読めたら 絵で 出る");CHAR_OK.kabun_egg=false;
+
 console.log("== 4f. そと（エリア・ぬし・たんけん） ==");
 ok(CHAPTERS.length===11&&CHAPTERS[7].foe.name==="ケローン"&&CHAPTERS[7].lv===35&&CHAPTERS[9].foe.name==="サメーン"&&CHAPTERS[9].lv===45&&CHAPTERS[10].evolve===4,"11章：Lv35 ケローン、Lv45 サメーン、最終話は クガーン");
 ok(AREAS.filter(a=>!a.king).map(a=>a.id).join(",")==="grass,river,sky,sea,forest"&&AREAS.filter(a=>!a.king).every(a=>areaBossIdx(a)>=6)&&AREAS.filter(a=>a.king).map(a=>a.id).join(",")==="dino,deep,space","5エリアに ぬし が1体ずつ。キングの 3エリア（きょうりゅう・しんかい・うちゅう）");

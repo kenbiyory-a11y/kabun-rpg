@@ -86,9 +86,7 @@ function statSum(){return STATS.reduce((a,k)=>a+S[k],0)}
 function level(){return 1+Math.floor(statSum()/LV_DIV)}
 function hpClass(r){return r<.25?"bad":r<.5?"mid":""}
 function mb(n){return (n/1048576).toFixed(1)+" MB"}
-function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function ymd(d){d=d||new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
 function addDays(iso,n){const [y,m,d]=String(iso).split("-").map(Number);return ymd(new Date(y,m-1,d+n))}
 function parseDate(s){const [y,m,d]=String(s).split("/").map(Number);return new Date(y||2000,(m||1)-1,d||1).getTime()}
 function todayJ(){const d=new Date();return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`}
-function isoToJ(iso){const [y,m,d]=String(iso).split("-").map(Number);return y&&m&&d?`${y}/${m}/${d}`:todayJ()}

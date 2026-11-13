@@ -22,7 +22,7 @@ function drum(ctx,dest,kind,t,vol){
   const g=ctx.createGain();const d=kind==="H"?0.035:0.11;g.gain.setValueAtTime(vol*(kind==="H"?0.45:0.8),t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);s.connect(f);f.connect(g);g.connect(dest);s.start(t);s.stop(t+d+0.02)}
 
 // ---------- 曲データ（16分音符＝1ステップ。"C5:2" は 2ステップ、"R:4" は休符、ドラムは K/S/H/.） ----------
-const CHORD={C:["C","E","G"],G:["G","B","D"],Am:["A","C","E"],F:["F","A","C"],Dm:["D","F","A"],Em:["E","G","B"],E:["E","G#","B"],D:["D","F#","A"]};
+const CHORD={C:["C","E","G"],G:["G","B","D"],Am:["A","C","E"],F:["F","A","C"],Dm:["D","F","A"],E:["E","G#","B"]};
 // ベース：ルートをオクターブで行き来する8分音符（1小節＝8音）
 const bassOf=(chs,o1,o2)=>chs.map(c=>{const r=CHORD[c][0];return Array.from({length:4},()=>`${r}${o1}:2 ${r}${o2}:2`).join(" ")}).join(" ");
 // アルペジオ：3度・5度・ルート(上)・5度 を step ステップずつ（1小節＝16ステップ）
@@ -87,11 +87,10 @@ function bgmSync(){const want=bgmWanted();
   if(bgm.cur===want)return;
   const ctx=actx();if(!ctx||ctx.state!=="running")return; // まだ音を出せない（resume 後に onstatechange から戻ってくる）
   bgmStart(want)}
-function stopBgm(){bgmStop()}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)bgmStop()});
 
 // ---------- 効果音（同じシンセ。BGM とは独立のゲイン） ----------
-const SFX={tap:[[76,.05]],ok:[[76,.08],[84,.14]],ng:[[62,.22]],gain:[[72,.08],[76,.08],[79,.08],[84,.2]],hit:[[40,.12]],batsu:[[79,.06],[86,.06],[91,.22]],guard:[[45,.12]],evolve:[[60,.1],[64,.1],[67,.1],[72,.1],[76,.1],[79,.4]],catch:[[67,.08],[72,.08],[76,.3]],lvup:[[72,.07],[79,.07],[84,.25]]};
+const SFX={tap:[[76,.05]],ok:[[76,.08],[84,.14]],ng:[[62,.22]],gain:[[72,.08],[76,.08],[79,.08],[84,.2]],hit:[[40,.12]],batsu:[[79,.06],[86,.06],[91,.22]],guard:[[45,.12]],evolve:[[60,.1],[64,.1],[67,.1],[72,.1],[76,.1],[79,.4]]};
 let sfxGain=null;
 function sfx(n){if(!S||!S.se)return;const ctx=actx();if(!ctx||ctx.state!=="running")return;if(!sfxGain){sfxGain=ctx.createGain();sfxGain.gain.value=.5;sfxGain.connect(ctx.destination)}
   let t=ctx.currentTime;for(const [m,d] of SFX[n]||[]){note(ctx,sfxGain,(n==="ng"||n==="guard"||n==="hit")?"tri":"p50",m,t,d,.18);t+=d}}

@@ -208,7 +208,7 @@ function renderBattle(msg,menu,tapBtn){
   const c=CHAPTERS[S.ch];
   // 倒したあとに画面を離れても、勝ちの場面から再開する（章の確定を取りこぼさない）
   if(S.foe&&S.foe.ch===S.ch&&S.foe.hp<=0&&!["turn","win","evolve"].includes(S.sub)){S.sub="win";S.line=0}
-  // せいちゅう以降：戦っていないときは そと（outside.js）。ぬし は そとの 🪧 から始まる
+  // せいちゅう以降：戦っていないときは そと（outside.js）。ぬし は そとの ちず（エリアの おく）から始まる
   const fighting=S.foe&&S.foe.ch===S.ch&&["fight","turn","lose","win","evolve"].includes(S.sub);
   if(stageIdx()>=3&&!fighting)return renderOut(msg,menu,tapBtn);
   if(S.sub==="menu"){
@@ -259,7 +259,7 @@ function renderBattle(msg,menu,tapBtn){
   S.sub="menu";renderMain();
 }
 function clearChapter(){S.ch++;S.foe=null;S.line=0;S.sub="menu";S.hp=maxHp();S.msg=null}
-// いまの章の ぬし と戦い始める（へや の「ちょうせん」ボタンと、そと の 🪧 から）
+// いまの章の ぬし と戦い始める（へや の「ちょうせん」ボタンと、そと の ちず から）
 function startFight(){if(!chapterReady())return render();if(S.foe&&S.foe.ura)uraLeave();if(!S.foe||S.foe.ch!==S.ch||S.foe.trial)S.foe=mkFoe(S.ch);S.hp=maxHp();S.msg=`${S.foe.name} が あらわれた！\n★の ボタンを おしてみよう`;S.sub="fight";S.line=0;sfx("tap");say(`${S.foe.name}が あらわれた！ ほしの ボタンを おしてみよう`);save();render()}
 function attack(k){const f=S.foe;if(!f)return render();if(f.trial)return trialAttack(k);const m=moveOf(k);const mult=multOf(k,f);const dmg=Math.max(1,Math.floor(power(k)*mult));
   f.hp=Math.max(0,f.hp-dmg);let t=`カブーンの ${m.n}！`;

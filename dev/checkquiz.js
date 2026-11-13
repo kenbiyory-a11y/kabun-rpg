@@ -61,5 +61,15 @@ for(const z of ZUKAN){
   if(z.img&&!fs.readFileSync(path.join(ROOT,"img/zukan/CREDITS.md"),"utf8").includes(`| ${z.id}.jpg |`))warn(`zukan: 出典が CREDITS.md に無い ${z.id}`);
 }
 console.log("ずかん："+Object.entries(perArea).map(([a,n])=>`${a} ${n}`).join(" / ")+`　写真 ${ZUKAN.filter(z=>z.img).length}　かげ ${ZUKAN.filter(z=>z.cut).length}`);
+// 旅の写真：img/photo に あるのに どの問題も 使っていない 写真（余り）が ないか
+const allQ=JSON.stringify(QUIZ);
+for(const f of fs.readdirSync(path.join(ROOT,"img/photo")).filter(f=>/\.jpe?g$/i.test(f)))if(!allQ.includes(`[img:photo/${f}`))warn(`img/photo/${f} を 使う問題が 無い（問題を 足すか 写真を 消す）`);
+// キャラの絵：data.js の CHAR_FILES（起動時に 読みに行く 一覧）と img/chars/*.png が 合っているか
+const cfm=dataJs.match(/const CHAR_FILES=\[([^\]]*)\]/),chm=dataJs.match(/const CHARS=\{([\s\S]*?)\};/);
+if(!cfm||!chm)warn("data.js に CHAR_FILES か CHARS が 無い");
+else{const cids=cfm[1].match(/[a-z0-9_]+/g)||[],keys=(chm[1].match(/[a-z0-9_]+(?=:")/g)||[]),pngs=fs.readdirSync(path.join(ROOT,"img/chars")).filter(f=>f.endsWith(".png")).map(f=>f.slice(0,-4));
+  for(const id of cids){if(!pngs.includes(id))warn(`CHAR_FILES に あるのに 絵が 無い: ${id}`);if(!keys.includes(id))warn(`CHAR_FILES の id が CHARS に 無い: ${id}`)}
+  for(const p of pngs)if(!cids.includes(p))warn(`img/chars/${p}.png が CHAR_FILES に 無い（このままでは 表示されない）`);
+  console.log(`キャラの絵：${cids.length}まい`)}
 console.log((info?`（写真待ち ${info} 件）\n`:"")+(bad?`${bad} 件の問題あり`:"OK"));
 process.exit(bad?1:0);

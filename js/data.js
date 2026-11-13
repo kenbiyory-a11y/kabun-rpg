@@ -4,7 +4,6 @@ const STATS=["str","wise","world","heart"];
 const STAT_OF={num:"str",eng:"wise",flag:"world",animal:"heart"};
 const STAT_NAME={str:"ちから",wise:"ちえ",world:"はやさ",heart:"こころ"};
 const STAT_ICO={str:"💪",wise:"💡",world:"💨",heart:"💗"};
-const STAT_WAY={str:"つの",wise:"ひかり",world:"かぜ",heart:"こえ"};
 // 分野の表示名（2026-10-28 に すうじ・えいご・こっき・いきもの から広げた。キー num/eng/flag/animal と STATS の対応は変えない）
 const CAT={num:{n:"かず",ico:"🔢"},eng:{n:"ことば",ico:"🔤"},flag:{n:"せかい",ico:"🌍"},animal:{n:"しぜん",ico:"🌿"}};
 const CATS=Object.keys(CAT);
@@ -55,6 +54,8 @@ const STAGES=[{ico:"🥚",name:"たまご",id:"kabun_egg"},{ico:"🐛",name:"よ
 const CHARS={kabun_egg:"🥚",kabun_larva:"🐛",kabun_pupa:"🫘",kabun_adult:"🪲",kabun_king:"👑",
   shell:"🪨",fly:"🪰",soil:"🧱",wind:"❄️",dirt:"🌀",skin:"🥥",gakeen:"🐜",keroon:"🐸",hourin:"🦉",sameen:"🦈",kugaan:"🐉",ura_grass:"🕷️",ura_river:"🐊",ura_sky:"🦅",ura_sea:"🐙",ura_forest:"🐻",
   papa:"👨",mama:"👩",kid1:"🧒",kid2:"🧒",kid3:"🧒"};
+// 絵が ある id の 一覧。起動時に 読みに行くのは ここに ある ものだけ（無い絵を 毎回 探しに行かない）。絵を 足したら id を ここに 足す（dev/checkquiz.js が 抜けを 見つける）
+const CHAR_FILES=["kabun_egg","kabun_larva","kabun_pupa","kabun_adult","kabun_king","gakeen","hourin","kugaan"];
 const STAGE_CHEER=["ぷるぷる！","もぐもぐ！","ぴくっ！","やったー！","さすが おうさま！"];
 
 // 章（かべ）：lv に達すると現れる。倒すと章が進み、evolve があれば進化。全敵の HP は PACE で一括調整
@@ -128,5 +129,3 @@ const DIARY_EMO=["🌟","🚲","🏊","✏️","🍚","🦷","🎹","⚽","🎉"
 const DIARY_CHIPS=["ひとりで できた","おてつだい した","さいごまで がんばった","ともだちと なかよく","おおきな こえで あいさつ","やさいを たべた","はやく ねた","かたづけ した","はじめて ちょうせん","なかなおり した","やくそくを まもった","ほかの こと"];
 const KABUN_SAY={"ひとりで できた":"カブーンも ひとりで できるように なりたいな！","おてつだい した":"カブーンも おてつだい したいな！","さいごまで がんばった":"さいごまで やるの、かっこいい！","ともだちと なかよく":"なかよしは さいこうだね！","おおきな こえで あいさつ":"カブーンにも きこえたよ！","やさいを たべた":"カブーンも おちばを もりもり たべる！","はやく ねた":"ねると おおきく なるんだって！","かたづけ した":"かごも ぴかぴかに しなくちゃ！","はじめて ちょうせん":"はじめては どきどき するよね！","なかなおり した":"なかなおり できて よかった！","やくそくを まもった":"やくそくを まもるの、すごい！","ほかの こと":"すごいね！ カブーンも うれしい！"};
 
-// メディア（media.js / backup.js が使う。おもいでシアターは v2 では UI から外したが、データは残す）
-const VIDEO_MAX_MB=60, VIDEO_MAX_SEC=60, AUDIO_MAX_MB=15, MEDIA_MAX=20, PHOTO_MS=3800, CARD_MS=2400, BGM_VOL=0.55;

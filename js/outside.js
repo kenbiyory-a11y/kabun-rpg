@@ -1,8 +1,8 @@
-// ---------- そと：せいちゅう になったら 外へ。🪧 かんばん で エリアを えらび、タップした ところへ 歩いて スポットを しらべる（1日 1エリア） ----------
+// ---------- そと：せいちゅう になったら 外へ。せかいちず で エリアを えらび、タップした ところへ 歩いて スポットを しらべる（1日 1エリア） ----------
 // 状態：S.explore={area,d,spots:[{k,x,y,cover,z,flee,ico,done}],pos:{x,y},n}（その日だけ。日付が変わると消える）。S.daily.explore＝きょう たんけんした エリア id。
 // 画面：S.view="battle" のまま、S.sub が "menu"→せかいちず（どこへ いく？ カブーンが まんなか、まわりに エリア。fieldWorld）、"map"→たんけん、"spot"→できごと、"enc"→かげが でた、"mg"→ミニゲーム、"caught"→つかまえた。ぬし・うらボス は "fight" 以降（render.js の renderBattle）。
 // エリアの解放：くさむら は最初から、あとは ひとつ前の エリアの ぬし を倒すと（data.js の areaOpen）。
-// スポット（2026-11-11〜）：いきもの 3（まだ つかまえていない ものだけ。ダブりなし）＋ むしとりあみ 1 ＋ ながめる 1。
+// スポット（2026-11-11〜）：いきもの 3（まだ つかまえていない ものだけ。ダブりなし）＋ 🍯 みつ 1 ＋ ながめる 1。
 //   いきもの の スポットは 半分（FLEE_RATE）が「にげていった」。のこりは かげ が出て ミニゲーム（minigame.js、画面いっぱい）。かつと つかまえて しゃしんと せつめい、ずかんへ。
 //   にげられたとき（スポットで にげた／ミニゲームに まけた）は 🍯 みつ（S.items.net。とっくん で もらえる）を 1こ つかうと もどってきて もういちど ちょうせん できる（S.sub="fled"）。
 //   つかまえるのに みつ は いらない。にげた スポットは spots[i].gone に しるし（みつ を つかうまで にげた まま）。ぜんぶ つかまえた エリアは 🏅 コンプリート。
@@ -169,7 +169,7 @@ function renderOut(msg,menu,tapBtn){
     if(ura)h+=`<div class="note2">❗ みたことの ない おおきな かげが いる……！ ちかづいてみよう</div>`;
     h+=done<total?`<div class="note">きになる ところを タップしてみよう（しらべた ${done} / ${total}）</div>`:`<div class="note2">きょうの たんけんは おしまい！ また あした</div>`;
     msg.innerHTML=h;
-    menu.className="menu one";const b=el("button","wide","🪧 かんばんに もどる");b.onclick=()=>{S.sub="menu";S.msg=null;save();render()};menu.append(b);
+    menu.className="menu one";const b=el("button","wide","🗺️ ちずに もどる");b.onclick=()=>{S.sub="menu";S.msg=null;save();render()};menu.append(b);
     return;
   }
   // 🗺️ せかいちず（どこへ いく？）：カブーンが まんなか、まわりに 5つの エリア。タップすると あるいて いく
