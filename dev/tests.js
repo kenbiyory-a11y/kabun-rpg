@@ -206,10 +206,17 @@ S=FRESH();migrate();dayRoll();S.sess=buildSession("eng");S.sess.res=[true,false,
  ok(had&&S.sess&&S.sess.result.ok===4&&S[STAT_OF.eng]===GAIN_TABLE[4]&&!S.daily.done.eng,"開きなおした とき（migrate）も 採点して のこす: "+S[STAT_OF.eng])}
 // ほかの タブ・まど が セーブを 書いた あと（UI.stale）は 上書きしない
 S=FRESH();migrate();dayRoll();S.name="はると";save();{const before=__store["kabun5"];S.str=99;UI.stale=true;save();ok(__store["kabun5"]===before,"古い 画面（UI.stale）は セーブを 上書きしない");UI.stale=false;save();ok(JSON.parse(__store["kabun5"]).str===99,"ふつうは 保存する")}
-// 読み込みに 失敗する セーブ（valid は 通るが migrate が 例外）：いまの データに さわらない
-S=FRESH();migrate();dayRoll();S.name="はると";S.str=50;{const cur=S;let threw=false;try{prepSave({name:"ともだち",ch:0,str:1,wise:1,world:1,heart:1,view:"growth",diary:[null]})}catch(e){threw=true}
- ok(threw&&S===cur&&S.name==="はると"&&S.str===50,"組み立てに 失敗する セーブを 読んでも、いまの データは そのまま");
- const n=prepSave({name:"あおい",ch:1,str:5,wise:0,world:0,heart:0,view:"growth",diary:[]});ok(S===cur&&n!==cur&&n.name==="あおい"&&n.str===5&&n.flags.ch11===true,"ふつうの セーブは 組み立てて 返す（いまの データは まだ そのまま）")}
+// 読み込む セーブの 組み立てが 途中で 失敗しても、いまの データに さわらない（migrate を わざと 失敗させて 確かめる。2026-11-16 からは null の きろく では 失敗しない）
+S=FRESH();migrate();dayRoll();S.name="はると";S.str=50;{const cur=S;let threw=false;const m0=migrate;migrate=()=>{throw new Error("こわれた セーブ の つもり")};
+ try{prepSave({name:"ともだち",ch:0,str:1,wise:1,world:1,heart:1,view:"growth",diary:[]})}catch(e){threw=true}migrate=m0;
+ ok(threw&&S===cur&&S.name==="はると"&&S.str===50,"組み立ての 途中で 失敗しても、いまの データは そのまま");
+ const n=prepSave({name:"あおい",ch:1,str:5,wise:0,world:0,heart:0,view:"growth",diary:[]});ok(S===cur&&n!==cur&&n.name==="あおい"&&n.str===5&&n.flags.ch11===true,"ふつうの セーブは 組み立てて 返す（いまの データは まだ そのまま）");
+ // 2026-11-16：写真・動画・zip を 外した。こわれた きろく だけ 捨て、古い 項目は さわらずに 残す
+ const n2=prepSave({name:"あおい",ch:1,str:5,wise:0,world:0,heart:0,view:"growth",diary:[null,"x",{date:"2026/1/1",e:"🌟",t:"のこる",p:"p1"},{date:"2026/1/2",e:"🌟",t:"これも",media:[{id:"v1",type:"video"}]}],memories:[{date:"2025/1/1",e:"📸",t:"むかし",media:[]}],memo:"📸",bgm:"a:zz",custom:[1]});
+ ok(n2.diary.length===2&&n2.diary[0].t==="のこる"&&n2.diary[1].t==="これも","こわれた きろく（null など）だけ 捨てる。写真つきだった 古い きろく は 一覧に 残す");
+ ok(Array.isArray(n2.memories)&&n2.memories.length===1&&n2.bgm==="a:zz"&&n2.custom.length===1,"古い セーブの memories / bgm / custom は 消さずに 残す（使わない だけ）")}
+{const f=FRESH();ok(!("memories" in f)&&!("custom" in f)&&!("bgm" in f)&&!("memo" in f)&&!("part" in f)&&f.bgmOn===true,"あたらしい セーブには シアターの 項目を 作らない")}
+ok(typeof loadMedia==="undefined"&&typeof exportZip==="undefined"&&typeof JSZip==="undefined"&&typeof PH==="undefined","写真・動画・zip の コードは 無い");
 // オフライン・失敗した ネットの声
 {const HARUKA={name:"Microsoft Haruka - Japanese (Japan)",lang:"ja-JP",localService:true},NANAMI={name:"Microsoft Nanami Online (Natural) - Japanese (Japan)",lang:"ja-JP",localService:false},EN={name:"Local EN",lang:"en-US",localService:true};
  const spoken=[];speechSynthesis={cancel(){},speak(u){spoken.push(u)},getVoices(){return []}};SpeechSynthesisUtterance=function(t){this.text=t};

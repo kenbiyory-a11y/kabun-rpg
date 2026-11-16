@@ -8,7 +8,7 @@ function start(){
   $("msgbox").addEventListener("click",msgboxTap);
   render();
   try{preloadChars()}catch(e){} // img/chars/ の絵があれば読み込んで差し替える
-  loadMedia().then(()=>{if(S.view==="settings")render();updateQuota()}).catch(()=>{});
+  try{updateQuota()}catch(e){} // ⚙️ に 出す「使える 容量の 目安」
 }
 start();
 // BGM は最初のタップで始まる（ブラウザの制限で、タップの中でしか音を出し始められない）。UI.active は読み上げの可否にも使う

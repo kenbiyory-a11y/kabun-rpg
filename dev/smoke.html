@@ -5,7 +5,6 @@
 <div class="nav" id="nav"><button class="nb" data-tab="growth">📈</button><button class="nb" data-tab="battle">⚔️</button><button class="nb" data-tab="diary">📖</button><button class="nb gear" data-tab="settings">⚙️</button></div></div>
 <div id="update" hidden><button id="updateBtn"></button></div>
 <pre id="log"></pre>
-<script src="../vendor/jszip.min.js" defer></script>
 <script src="../js/data.js" defer></script>
 <script src="../js/quiz.js" defer></script>
 <script src="../js/quiz/num.js" defer></script>
@@ -16,7 +15,6 @@
 <script src="../js/quiz/trip.js" defer></script>
 <script src="../js/zukan.js" defer></script>
 <script src="../js/state.js" defer></script>
-<script src="../js/media.js" defer></script>
 <script src="../js/backup.js" defer></script>
 <script src="../js/bgm.js" defer></script>
 <script src="../js/voice.js" defer></script>
@@ -185,9 +183,17 @@ try{
   // ---- 2026-11-14 の バグ修正 ----
   S.view="battle";S.sub="menu";render();chk(getComputedStyle($("spWorld")).pointerEvents==="none","せかいちず：カブーンの絵は タップを 素通し");
   {S.daily.explore=null;S.explore=null;enterArea(AREAS[0]);chk(getComputedStyle($("spWalk")).pointerEvents==="none","たんけんの 地図：カブーンの絵は タップを 素通し（下の スポット・ぬし を 押せる）");S.sub="menu";render()}
-  {const keepS=S;const before=JSON.stringify(S);UI.pendingImport={idx:{app:"kabun",save:{name:"ともだち",ch:0,str:1,wise:1,world:1,heart:1,view:"growth",diary:[null]}},zip:null};applyImport();
-   chk(S===keepS&&S.name!=="ともだち"&&String(S.msg).includes("読み込めませんでした")&&S.sub==="backup"&&UI.busy===false,"こわれた バックアップの 読み込みに 失敗しても、いまの データの まま");
+  {const keepS=S;const m0=migrate;migrate=()=>{throw new Error("こわれた セーブ の つもり")};UI.pendingImport={idx:{app:"kabun",save:{name:"ともだち",ch:0,str:1,wise:1,world:1,heart:1,view:"growth",diary:[]}}};applyImport();migrate=m0;
+   chk(S===keepS&&S.name!=="ともだち"&&String(S.msg).includes("読み込めませんでした")&&S.sub==="backup","バックアップの 読み込みが 途中で 失敗しても、いまの データの まま");
    S.msg=null;save();chk(JSON.parse(localStorage.getItem("kabun5")).name===keepS.name,"その あと 保存しても もとの データ")}
+  // ---- 2026-11-16：写真・動画・zip の バックアップを 外した ----
+  S.view="settings";S.sub="menu";render();chk(!txt().includes("写真")&&!txt().includes("動画"),"⚙️ に 写真・動画の 表示は 無い");
+  S.sub="backup";render();chk(!!btn("セーブデータを保存")&&!btn("zip")&&!!btn("読み込む")&&!!btn("貼りつけて読み込む"),"バックアップは json の 保存・読み込み・貼りつけ");
+  importFile({name:"kabun-backup-2026-10-20.zip",type:"application/zip"});chk(String(S.msg).includes("save.json")&&S.sub==="backup","古い zip を 選ぶと、中の save.json を 読み込むよう 案内する");
+  {const keepJ=JSON.stringify(S);UI.pendingImport={idx:{app:"kabun",exported:"2026-01-01T00:00:00Z",save:Object.assign(JSON.parse(keepJ),{name:"あおい"})}};S.sub="import";render();chk(txt().includes("あおい")&&!txt().includes("おもいで")&&!txt().includes("写真"),"読み込む 内容の 確認に 写真・おもいで の 行は 無い");
+   btn("✅ 読み込む").click();chk(S.name==="あおい"&&String(S.msg).includes("読み込みました")&&!!localStorage.getItem("kabun5-prev")&&JSON.parse(localStorage.getItem("kabun5")).name==="あおい","json の 読み込み（すぐ 反映、もとは「ひとつ前」に 退避）");
+   restorePrev();chk(S.name===JSON.parse(keepJ).name&&String(S.msg).includes("戻しました"),"ひとつ前に もどす")}
+  S.msg=null;
   {const keep=JSON.stringify(S);S.flags.intro=false;S.name="";S.kids=[];S.intro=2;S.view="growth";S.sub="menu";render();const inp=$("nameInput");inp.value="はる";inp.dispatchEvent(new Event("input"));render();
    chk($("nameInput")&&$("nameInput").value==="はる","なまえ の 入力の 途中で 描きなおされても 消えない");UI.nameDraft="";S=JSON.parse(keep);render()}
   {const keep=JSON.stringify(S);S.ch=10;S.str=S.wise=S.world=S.heart=98;S.foe=mkFoe(10);S.foe.hp=0;S.view="battle";S.sub="evolve";S.line=1;render();

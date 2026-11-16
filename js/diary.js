@@ -1,4 +1,4 @@
-// 📖 ものがたり：ひびの きろく（絵文字＋できたこと＋おうちのひとの ひとこと）。おもいでシアターは v2 では UI から外している（データは残る）
+// 📖 ものがたり：ひびの きろく（絵文字＋できたこと＋おうちのひとの ひとこと）
 function byDateDesc(arr){return arr.map((d,i)=>i).sort((a,b)=>parseDate(arr[b].date)-parseDate(arr[a].date)||b-a)}
 function renderDiary(msg,menu){
   if(S.sub==="dentry")return renderDailyEntry(msg,menu);

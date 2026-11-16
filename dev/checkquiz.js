@@ -69,7 +69,8 @@ const cfm=dataJs.match(/const CHAR_FILES=\[([^\]]*)\]/),chm=dataJs.match(/const 
 if(!cfm||!chm)warn("data.js に CHAR_FILES か CHARS が 無い");
 else{const cids=cfm[1].match(/[a-z0-9_]+/g)||[],keys=(chm[1].match(/[a-z0-9_]+(?=:")/g)||[]),pngs=fs.readdirSync(path.join(ROOT,"img/chars")).filter(f=>f.endsWith(".png")).map(f=>f.slice(0,-4));
   for(const id of cids){if(!pngs.includes(id))warn(`CHAR_FILES に あるのに 絵が 無い: ${id}`);if(!keys.includes(id))warn(`CHAR_FILES の id が CHARS に 無い: ${id}`)}
-  for(const p of pngs)if(!cids.includes(p))warn(`img/chars/${p}.png が CHAR_FILES に 無い（このままでは 表示されない）`);
-  console.log(`キャラの絵：${cids.length}まい`)}
+  // CHARS の id と 同じ 名前なのに 一覧に 無い → 入れ忘れ（NG）。id で ない 名前の 画像は、まだ 使い道を 決めていない 置きもの として 数える だけ
+  const loose=[];for(const p of pngs)if(!cids.includes(p)){if(keys.includes(p))warn(`img/chars/${p}.png が CHAR_FILES に 無い（このままでは 表示されない）`);else loose.push(p)}
+  console.log(`キャラの絵：${cids.length}まい`+(loose.length?`（ほかに、名前が CHARS の id で ない 画像が ${loose.length}まい。ゲームでは 使われない）`:""))}
 console.log((info?`（写真待ち ${info} 件）\n`:"")+(bad?`${bad} 件の問題あり`:"OK"));
 process.exit(bad?1:0);

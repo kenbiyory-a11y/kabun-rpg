@@ -14,8 +14,8 @@ const H=()=>({n:0,best:0,miss:{},last:[]});
 const FRESH=()=>({name:"",kids:[],intro:0,ch:0,str:0,wise:0,world:0,heart:0,view:"growth",sub:"menu",line:0,hp:50,foe:null,sess:null,
   daily:{d:"",done:{},score:{},diary:false,bonus:false,bonusNet:false,explore:null},cap:1,explore:null,seen:{},uraHp:{},foeKeep:null,
   lv:{num:1,eng:1,flag:1,animal:1},rev:{num:[],eng:[],flag:[],animal:[]},hist:{num:H(),eng:H(),flag:H(),animal:H()},
-  used:{},items:{net:0},dex:{},flags:{},custom:[],chips:null,voice:true,se:true,
-  msg:null,diary:[],emo:"🌟",chip:null,memories:[],memo:"📸",part:"daily",pidx:-1,bgm:"gen1",bgmOn:true});
+  used:{},items:{net:0},dex:{},flags:{},chips:null,voice:true,se:true,
+  msg:null,diary:[],emo:"🌟",chip:null,pidx:-1,bgmOn:true});
 function valid(o){return !!(o&&typeof o==="object"&&typeof o.ch==="number"&&typeof o.view==="string"&&STATS.every(k=>typeof o[k]==="number"&&isFinite(o[k]))&&typeof o.name==="string"&&Array.isArray(o.diary))}
 function migrate(){
   const fresh=FRESH();
@@ -32,17 +32,17 @@ function migrate(){
     // 旧セーブ：出題済みが配列の添字だったので id に変換する
     S.used[c]=Array.isArray(S.used[c])?S.used[c].map(x=>typeof x==="number"?legacyId(c,x):x).filter(x=>typeof x==="string"):[];
   }
-  if(!Array.isArray(S.custom))S.custom=[];if(typeof S.items.net!=="number")S.items.net=0;
+  if(typeof S.items.net!=="number")S.items.net=0;
   if(typeof S.intro!=="number")S.intro=0;
   if(!Array.isArray(S.kids))S.kids=[];S.kids=S.kids.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim()).slice(0,KIDS_MAX);
   // 旧セーブ（flags.intro が無い）を初めて読むとき：すでに遊んでいる人には はじまりの おはなし を出さず、いまの なまえ を かぞく に入れる（一度きり）
   if(S.flags.intro===undefined){S.flags.intro=!!S.name;if(S.name&&!S.kids.includes(S.name)&&S.kids.length<KIDS_MAX)S.kids.push(S.name)}
   if(typeof S.voice!=="boolean")S.voice=true;if(typeof S.se!=="boolean")S.se=true;if(typeof S.cap!=="number")S.cap=1;
   if(typeof S.chip!=="string")S.chip=null;
-  // おもいで（シアター）は v2 では UI から外したが、データは残す
-  if(!Array.isArray(S.memories))S.memories=[];for(const d of S.memories)if(!Array.isArray(d.media))d.media=[];
-  S.diary=S.diary.filter(d=>{if(d.p){d.media=[{id:d.p,type:"photo"},...(d.media||[])];delete d.p}if(Array.isArray(d.media)&&d.media.length){S.memories.push({date:d.date,e:d.e,t:d.t,media:d.media});return false}delete d.media;return true});
-  if(typeof S.memo!=="string")S.memo="📸";if(typeof S.bgm!=="string")S.bgm="gen1";if(typeof S.bgmOn!=="boolean")S.bgmOn=true;S.part="daily";
+  // おもいで（シアター）と 写真・動画は 2026-11-16 に 外した。古い セーブに ある memories / memo / part / bgm / custom は さわらずに 残す（使わない。消さない）。
+  // 写真つきだった 古い きろく（d.p / d.media）も きろく として 一覧に 出す（前は おもいで に 移して 一覧から 外していた）。こわれた 要素（null など）は 捨てる
+  S.diary=S.diary.filter(d=>d&&typeof d==="object");
+  if(typeof S.bgmOn!=="boolean")S.bgmOn=true;
   // 旧：1問ごとのクイズ状態は捨てる。戦っていた かべ のHPは S.foe に引き継ぐ
   delete S.quiz;delete S.ans;
   // 2026-10-28：第8話 ケローン と 第10話 サメーン を足して 9章 → 11章にした。旧セーブの章番号を一度だけ直す（7 以下はそのまま）

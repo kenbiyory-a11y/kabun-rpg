@@ -42,7 +42,7 @@ function renderSettings(msg,menu){
   if(S.sub==="export"&&!UI.exportText)S.sub="menu";
   if(S.sub==="import"&&!UI.pendingImport)S.sub="menu";
   const resetAt=pinResetAt();
-  msg.innerHTML=`<b>⚙️ おうちのひと むけ</b><br><span class="note">ひびの記録 ${S.diary.length}こ ／ Lv${level()}・${STAGES[stageIdx()].name}・だい${Math.min(S.ch+1,CHAPTERS.length)}わ ／ 写真 ${PH.size}枚・動画 ${VM.size}本（おもいでシアターはおやすみ中。データは残っています）${UI.quota?"<br>"+UI.quota:""}${pinGet()?"":"<br>🔓 暗証番号が未設定です。子どもがこの画面を開けます（全消去と読み込みの前には計算の確認が入ります）"}${UI.saveErr?"<br>⚠️ 保存に失敗しています（容量不足の可能性）。バックアップを取ってください":""}${UI.loadWarn?"<br>⚠️ 前回のセーブが読めなかったので、ひとつ前のデータで起動しました。壊れたデータは バックアップ → 「こわれたセーブを書き出す」で取り出せます":""}</span>`;
+  msg.innerHTML=`<b>⚙️ おうちのひと むけ</b><br><span class="note">ひびの記録 ${S.diary.length}こ ／ Lv${level()}・${STAGES[stageIdx()].name}・だい${Math.min(S.ch+1,CHAPTERS.length)}わ${UI.quota?"<br>"+UI.quota:""}${pinGet()?"":"<br>🔓 暗証番号が未設定です。子どもがこの画面を開けます（全消去と読み込みの前には計算の確認が入ります）"}${UI.saveErr?"<br>⚠️ 保存に失敗しています（容量不足の可能性）。バックアップを取ってください":""}${UI.loadWarn?"<br>⚠️ 前回のセーブが読めなかったので、ひとつ前のデータで起動しました。壊れたデータは バックアップ → 「こわれたセーブを書き出す」で取り出せます":""}</span>`;
   if(S.msg)msg.append(el("div","note2",esc(S.msg)));
   menu.className="menu one";
   if(UI.busy){msg.append(el("div","","⏳ "+UI.busyText));return}
@@ -133,18 +133,17 @@ function renderSettings(msg,menu){
   }
   if(S.sub==="pcheck"){parentCheck(msg,menu,UI.pnext||"backup");return}
   if(S.sub==="backup"){
-    const b1=el("button","","📥 セーブデータを保存（記録だけ・小さい）<small>名前・ステータス・記録の文字。写真や動画は入りません</small>");b1.onclick=()=>exportJson();
-    const b2=el("button","","📦 ぜんぶバックアップ（zip）<small>写真・動画・音楽もまとめて1つのzipに。機種変更のときに</small>");b2.onclick=()=>exportZip();
-    const b3=el("button","","📂 読み込む（json または zip）<small>保存したファイルを選びます。いまのデータは「ひとつ前」として退避されます</small>");b3.onclick=()=>guarded("importpick");
+    const b1=el("button","","📥 セーブデータを保存<small>名前・ステータス・きろく・ずかん を 1つの ファイル（json）に。機種変更のときにも</small>");b1.onclick=()=>exportJson();
+    const b3=el("button","","📂 読み込む<small>保存したファイル（json）を選びます。いまのデータは「ひとつ前」として退避されます</small>");b3.onclick=()=>guarded("importpick");
     const b4=el("button","","✏️ テキストを貼りつけて読み込む");b4.onclick=()=>guarded("paste");
-    menu.append(b1,b2,b3,b4);
-    if(hasKey(PREV_KEY)){const p=el("button","","↩️ ひとつ前の セーブに もどす<small>全消去・読み込みの直前の状態に戻します（写真・動画は戻りません）</small>");p.onclick=()=>guarded("restoreprev");menu.append(p)}
+    menu.append(b1,b3,b4);
+    if(hasKey(PREV_KEY)){const p=el("button","","↩️ ひとつ前の セーブに もどす<small>全消去・読み込みの直前の状態に戻します</small>");p.onclick=()=>guarded("restoreprev");menu.append(p)}
     if(hasKey(BROKEN_KEY)){const bk=el("button","","🧩 こわれたセーブを書き出す<small>読めなかったセーブデータをファイルにして保存します（直せるかもしれません）</small>");bk.onclick=()=>exportBroken();menu.append(bk)}
     const b5=el("button","danger","🗑️ はじめから（ぜんぶ消す）");b5.onclick=()=>guarded("reset");
     menu.append(b5);back();return;
   }
   if(S.sub==="importpick"){
-    msg.append(el("div","note","保存したファイル（json か zip）を選んでください。"));
+    msg.append(el("div","note","保存したファイル（json）を選んでください。"));
     const lab=filebtn("📂 ファイルを選ぶ",".json,.zip,application/json,application/zip,text/plain",false,fs=>importFile(fs[0]));
     const x=el("button","wide","やめる");x.onclick=()=>{S.sub="backup";save();render()};
     menu.append(lab,x);return;
@@ -169,15 +168,14 @@ function renderSettings(msg,menu){
     menu.append(ta,b,x);return;
   }
   if(S.sub==="import"){
-    const {idx,zip}=UI.pendingImport;const sv=idx.save;
-    const media=zip?`写真 ${(idx.photos||[]).length}枚・動画 ${(idx.videos||[]).length}本・音楽 ${(idx.audio||[]).length}曲（この端末のものと入れかわります）`:(Array.isArray(idx.photos)&&idx.photos.length?`写真 ${idx.photos.length}枚（入れかわります）`:"なし（この端末の写真・動画はそのまま残ります）");
-    msg.append(el("div","",`<b>読み込む内容</b><br><span class="note">名前：${esc(sv.name||"（なし）")}／ひびの記録 ${sv.diary.length}こ／おもいで ${(sv.memories||[]).length}こ／${media}／保存日 ${esc(String(idx.exported||"").slice(0,10))}</span><br>⚠️ いまのデータは「ひとつ前」として退避され、このデータに置きかわります。`));
+    const {idx}=UI.pendingImport;const sv=idx.save;
+    msg.append(el("div","",`<b>読み込む内容</b><br><span class="note">名前：${esc(sv.name||"（なし）")}／ひびの記録 ${sv.diary.length}こ／保存日 ${esc(String(idx.exported||"").slice(0,10))}</span><br>⚠️ いまのデータは「ひとつ前」として退避され、このデータに置きかわります。`));
     const b=el("button","wide","✅ 読み込む");b.onclick=()=>applyImport();
     const x=el("button","wide","やめる");x.onclick=()=>{UI.pendingImport=null;S.sub="backup";save();render()};
     menu.append(b,x);return;
   }
   if(S.sub==="reset"){
-    msg.append(el("div","","⚠️ 名前・ステータス・記録・写真・動画・音楽が ぜんぶ消えます。記録の文字だけは「ひとつ前」として退避され、バックアップ画面から戻せます。暗証番号は残ります。"));
+    msg.append(el("div","","⚠️ 名前・ステータス・きろく・ずかん が ぜんぶ消えます。いまのデータは「ひとつ前」として退避され、バックアップ画面から戻せます。暗証番号は残ります。"));
     const b=el("button","wide danger","🗑️ ぜんぶ消して はじめから");b.onclick=()=>resetAll();
     const x=el("button","wide","やめる");x.onclick=()=>{S.sub="backup";save();render()};
     menu.append(b,x);return;

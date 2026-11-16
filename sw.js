@@ -1,13 +1,13 @@
 /* カブーンのせいちょう物語 — Service Worker
- * 役割：アプリ本体（HTML/CSS/JS/アイコン/JSZip）を端末にキャッシュして、オフラインでも開けるようにする。
- * 写真・動画・セーブデータは IndexedDB / localStorage にあり、この SW は一切さわらない。
+ * 役割：アプリ本体（HTML/CSS/JS/アイコン）を端末にキャッシュして、オフラインでも開けるようにする。
+ * セーブデータは localStorage にあり、この SW は一切さわらない。
  *
  * 更新のしかた：ファイルを変えたら VERSION を変える（例：2026-10-19-1 → 2026-10-19-2）。
  * 古いキャッシュは activate 時に消え、開いている画面には「さいよみこみ」ボタンが出る。
  * あとから 読む 写真・絵（img/zukan・img/photo・img/chars）は IMG_CACHE に 入れ、版が 上がっても 消さない
  * （2026-11-14：前は 版つきの キャッシュに 入れていたので、更新の たびに 見た 写真が 消え、オフラインで 絵文字に 戻っていた）。
  */
-const VERSION = "2026-11-14-1";
+const VERSION = "2026-11-16-1";
 const CACHE = "kabun-app-" + VERSION;
 const FONT_CACHE = "kabun-fonts";
 const IMG_CACHE = "kabun-img-v1"; // 写真・キャラの絵。版（VERSION）に つけない
@@ -89,7 +89,6 @@ const SHELL = [
   "./img/pref/46.svg",
   "./img/pref/47.svg",
   "./js/state.js",
-  "./js/media.js",
   "./js/backup.js",
   "./js/bgm.js",
   "./js/voice.js",
@@ -98,7 +97,6 @@ const SHELL = [
   "./js/diary.js",
   "./js/settings.js",
   "./js/app.js",
-  "./vendor/jszip.min.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/maskable-512.png",
