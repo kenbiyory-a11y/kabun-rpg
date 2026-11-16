@@ -28,6 +28,8 @@
 <script src="../js/settings.js" defer></script>
 <script defer>
 window.addEventListener("DOMContentLoaded",()=>{
+  // この ページは localStorage を ぜんぶ 消して テストする。公開サイト（GitHub Pages）で 開くと その端末の セーブ・暗証番号が 消えるので、手元の サーバーでだけ 動かす
+  if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)){document.title="LOCAL ONLY";document.body.insertAdjacentHTML("afterbegin","<p style=\"padding:16px;font-size:1.1rem\">この ページは 開発用の テストです。手元の サーバー（localhost）でだけ 動きます。ここでは セーブデータを 守るため 止めました。</p>");return}
   const q=new URLSearchParams(location.search).get("s")||"egg";
   IMG_BASE="../img/";
   const _rich=rich;rich=s=>_rich(s).replace(/src="\.\/img\//g,'src="../img/'); // dev/ から見た画像の場所に直す

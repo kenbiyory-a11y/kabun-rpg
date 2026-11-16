@@ -48,6 +48,9 @@ JS は `<script defer>` で **index.html に書いてある順番**に読み込�
 
 ```
 node dev/harness.js .          # セーブ移行・セッション・採点・章の出現など、ロジックだけを node で確認
+node dev/checkquiz.js .        # 問題データ・ずかん・キャラの絵の 点検
+node dev/checkbgm.js .         # 曲データの 点検
+node dev/checksw.js .          # Service Worker の点検（インストール・更新・オフライン・写真の キャッシュ）
 ```
 
 画面の流れ（名前入力 → 5問 → 結果 → バトル → 進化 → きろく → 暗証番号）は `dev/smoke.html` で確認する。ローカルサーバーを起動して http://localhost:8000/dev/smoke.html を開くと、ページの下に ok / FAIL の一覧が出る（ヘッドレスなら `chrome --headless=new --dump-dom http://127.0.0.1:8000/dev/smoke.html` でも見られる）。問題データを増やしたときは、各ファイルで id の重複と「正解が はずれ に含まれていないか」を確認する。`dev/shot.html?s=egg|larva|pupa|adult|ch1〜ch6` は見た目の確認用（その画面だけを出す。headless Chrome の `--screenshot` で撮る）。`dev/sweep.html` は全問題（生成問題込み）を実際の画面で描いて、よみあげ ON の経路でも選択肢が必ず出ることを確かめる（にせの音声合成を入れて動かす。同じく headless Chrome で `--dump-dom` し、`<title>` が DONE OK なら合格）。
@@ -109,5 +112,7 @@ git push -u origin main
 - そと の 背景イラスト：`img/bg/*.svg`（くさむら・かわ・そら・うみ・もり・きょうりゅうじだい・しんかい・うちゅう と せかいちず 2まい）。`py -3 dev/mkbg.py img/bg` で 作り直せる（図形を 組み合わせた 自作の絵。乱数の 種を 固定してあるので 毎回 同じ絵になる）。
 - キャラの絵を 足すとき：`img/chars/<id>.png` を置き、`js/data.js` の `CHAR_FILES` に id を 足す（起動時に 読みに行くのは この 一覧の 絵だけ。前は 絵の 無い キャラも 毎回 探しに行っていた）。`node dev/checkquiz.js .` が 足し忘れと、img/photo の 使っていない 写真を 見つける。
 - 国旗は `img/flags/*.svg`（70か国）を使う。国を増やすときは `js/quiz/flag.js` の `COUNTRIES` に1行足し、SVG を置き、`js/data.js` の `FLAG_CODES` と `sw.js` の `SHELL` に同じ国コードを追加する（出典：https://github.com/lipis/flag-icons 、MIT）。`node dev/checkquiz.js .` が抜けを見つける。
-- Service Worker がキャッシュするのはアプリ本体とフォントだけ。ユーザーのデータにはさわらない。
+- Service Worker がキャッシュするのはアプリ本体・フォントと、見たことのある 写真・絵（img/zukan・img/photo・img/chars）。ユーザーのデータにはさわらない。写真・絵は 専用の キャッシュ（`kabun-img-v1`）に 入り、`VERSION` を 上げても 消えない（オフラインでも 見た 写真は 出る）。同じ 名前で 画像を 差し替えたときは、7日 たってから 見たときに 裏で 取りなおす。すぐ 切りかえたいときは `sw.js` の `IMG_CACHE` の 名前を 変える。
+- `dev/smoke.html`・`dev/sweep.html`・`dev/shot.html` は localStorage を ぜんぶ 消して テストするので、**localhost（127.0.0.1）でだけ 動く**。公開サイトの URL で 開いても 何も しない（セーブを 守るため）。
+- 2つの タブ・まど で 同時に 開いたときは、あとから 保存した ほうが 正で、もう一方は 見えたときに 読み込みなおす（古い 画面が 新しい セーブを 上書きしない）。
 - フォント（DotGothic16）は Google Fonts から取得し、一度取れたらキャッシュされる。初回がオフラインのときは端末のフォントで表示される。

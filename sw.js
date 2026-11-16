@@ -4,10 +4,15 @@
  *
  * 更新のしかた：ファイルを変えたら VERSION を変える（例：2026-10-19-1 → 2026-10-19-2）。
  * 古いキャッシュは activate 時に消え、開いている画面には「さいよみこみ」ボタンが出る。
+ * あとから 読む 写真・絵（img/zukan・img/photo・img/chars）は IMG_CACHE に 入れ、版が 上がっても 消さない
+ * （2026-11-14：前は 版つきの キャッシュに 入れていたので、更新の たびに 見た 写真が 消え、オフラインで 絵文字に 戻っていた）。
  */
-const VERSION = "2026-11-13-2";
+const VERSION = "2026-11-14-1";
 const CACHE = "kabun-app-" + VERSION;
 const FONT_CACHE = "kabun-fonts";
+const IMG_CACHE = "kabun-img-v1"; // 写真・キャラの絵。版（VERSION）に つけない
+const IMG_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // これより 古い 画像は、見たときに 裏で 取りなおす（差し替えた 絵が 古いままに ならないように）
+const isLazyImg = (url) => /\/img\/(zukan|photo|chars)\//.test(url.pathname);
 
 // GitHub Pages はサブパス（/リポジトリ名/）で配信されるので、すべて相対パスで書く
 const SHELL = [
@@ -151,6 +156,22 @@ self.addEventListener("fetch", (e) => {
   }
 
   if (url.origin !== self.location.origin) return;
+
+  // 写真・キャラの絵：専用の キャッシュ。あれば すぐ 返す（オフラインでも 出る）。7日より 古ければ 裏で 取りなおす
+  if (isLazyImg(url)) {
+    e.respondWith((async () => {
+      const cache = await caches.open(IMG_CACHE);
+      const hit = await cache.match(req, { ignoreSearch: true });
+      const store = (res) => { if (res && res.ok) cache.put(req, res.clone()).catch(() => {}); return res; };
+      if (hit) {
+        const t = Date.parse((hit.headers && hit.headers.get("date")) || "");
+        if (!(Date.now() - t < IMG_MAX_AGE)) e.waitUntil(fetch(new Request(req.url, { cache: "no-cache" })).then(store).catch(() => null));
+        return hit;
+      }
+      try { return store(await fetch(req)); } catch (err) { return Response.error(); }
+    })());
+    return;
+  }
 
   // 同一オリジン：キャッシュ優先。無ければネットから取ってキャッシュに入れる。
   // ページ遷移（起動）でどちらも無ければ index.html を返す。

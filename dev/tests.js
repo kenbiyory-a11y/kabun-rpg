@@ -194,6 +194,46 @@ save();load();migrate();ok(S.foe&&S.foe.trial&&S.foe.id==="kugaan","再読み込
 S=FRESH();S.ch=7;migrate();ok(S.flags.outIntro===true,"すでに ガキーンを倒した旧セーブには 演出を出さない");
 S=FRESH();S.ch=6;migrate();ok(S.flags.outIntro===undefined,"せいちゅうに なったばかりなら 演出が出る");
 
+console.log("== 6. 2026-11-14 の バグ修正の 回帰 ==");
+// 5問とも 答えて「つぎへ」を 押していない セッション：日付が 変わるとき 採点して 結果を のこす（前は 捨てていた）
+S=FRESH();migrate();dayRoll();S.name="はると";S.flags.intro=true;
+S.sess=buildSession("num");S.sess.res=[true,true,true,true,true];S.sess.i=4;S.sess.phase="after";S.sess.d="2000-01-01";S.daily.d="2000-01-01";
+ok(dayRoll()===true&&S.sess&&S.sess.result&&S.sess.result.ok===5&&S.str===7&&S.hist.num.n===1&&!S.daily.done.num&&S.items.net===2,"きのう 5問 答え終えた セッションは 採点されて のこる（きょうの 回数は 減らない）: str="+S.str);
+S=FRESH();migrate();dayRoll();S.sess=buildSession("num");S.sess.res=[true,true,true,true];S.sess.i=4;S.sess.pending=true;S.sess.d="2000-01-01";S.daily.d="2000-01-01";
+ok(dayRoll()===true&&S.sess===null&&S.str===0,"途中（4問まで）の セッションは 前と 同じく 捨てる");
+S=FRESH();migrate();dayRoll();S.sess=buildSession("eng");S.sess.res=[true,false,true,true,true];S.sess.i=4;S.sess.phase="after";S.sess.d="2000-01-01";S.daily.d="2000-01-01";
+{const raw=JSON.parse(JSON.stringify(S));S=Object.assign(FRESH(),raw);migrate();const had=!!(S.sess&&S.sess.result);dayRoll();
+ ok(had&&S.sess&&S.sess.result.ok===4&&S[STAT_OF.eng]===GAIN_TABLE[4]&&!S.daily.done.eng,"開きなおした とき（migrate）も 採点して のこす: "+S[STAT_OF.eng])}
+// ほかの タブ・まど が セーブを 書いた あと（UI.stale）は 上書きしない
+S=FRESH();migrate();dayRoll();S.name="はると";save();{const before=__store["kabun5"];S.str=99;UI.stale=true;save();ok(__store["kabun5"]===before,"古い 画面（UI.stale）は セーブを 上書きしない");UI.stale=false;save();ok(JSON.parse(__store["kabun5"]).str===99,"ふつうは 保存する")}
+// 読み込みに 失敗する セーブ（valid は 通るが migrate が 例外）：いまの データに さわらない
+S=FRESH();migrate();dayRoll();S.name="はると";S.str=50;{const cur=S;let threw=false;try{prepSave({name:"ともだち",ch:0,str:1,wise:1,world:1,heart:1,view:"growth",diary:[null]})}catch(e){threw=true}
+ ok(threw&&S===cur&&S.name==="はると"&&S.str===50,"組み立てに 失敗する セーブを 読んでも、いまの データは そのまま");
+ const n=prepSave({name:"あおい",ch:1,str:5,wise:0,world:0,heart:0,view:"growth",diary:[]});ok(S===cur&&n!==cur&&n.name==="あおい"&&n.str===5&&n.flags.ch11===true,"ふつうの セーブは 組み立てて 返す（いまの データは まだ そのまま）")}
+// オフライン・失敗した ネットの声
+{const HARUKA={name:"Microsoft Haruka - Japanese (Japan)",lang:"ja-JP",localService:true},NANAMI={name:"Microsoft Nanami Online (Natural) - Japanese (Japan)",lang:"ja-JP",localService:false},EN={name:"Local EN",lang:"en-US",localService:true};
+ const spoken=[];speechSynthesis={cancel(){},speak(u){spoken.push(u)},getVoices(){return []}};SpeechSynthesisUtterance=function(t){this.text=t};
+ S=FRESH();migrate();dayRoll();S.voice=true;UI.active=true;voiceSet("");VOICE.bad={};VOICE.ja=true;VOICE.en=true;
+ VOICE.list=[HARUKA,NANAMI,EN];navigator.onLine=false;
+ ok(voiceOK()&&pickVoice("ja")===HARUKA,"オフライン：端末の声で 読む");
+ voiceSet(NANAMI.name);ok(pickVoice("ja")===HARUKA,"オフライン：えらんだ声が ネットの声でも 端末の声で 読む");voiceSet("");
+ VOICE.list=[NANAMI,EN];ok(!voiceOK()&&pickVoice("ja")===null&&!poolOf("num").some(q=>q.t==="listen"),"オフラインで ネットの声しか 無い：読み上げ なし、きくだけ問題は 出さない");
+ VOICE.list=[NANAMI];ok(voiceOK(),"端末の声か どうかを 教えない 環境では、オフラインでも ためす");
+ navigator.onLine=true;VOICE.list=[HARUKA,NANAMI,EN];ok(voiceOK()&&pickVoice("ja")===NANAMI&&poolOf("num").some(q=>q.t==="listen"),"オンライン：自然な ネットの声");
+ spoken.length=0;ok(say("こんにちは")===true&&spoken.length===1&&spoken[0].voice===NANAMI,"ネットの声で 読みはじめる");
+ spoken[0].onerror({error:"canceled"});ok(!VOICE.bad[NANAMI.name]&&spoken.length===1,"とりけし（canceled）は 失敗に 数えない");
+ spoken[0].onerror({error:"network"});ok(VOICE.bad[NANAMI.name]===true&&spoken.length===2&&spoken[1].voice===HARUKA&&spoken[1].text==="こんにちは","ネットの声が 失敗したら 端末の声で 1回だけ 読みなおす");
+ ok(pickVoice("ja")===HARUKA,"失敗した 声は この 起動中は 使わない");
+ VOICE.list=[NANAMI,EN];ok(!voiceOK(),"失敗した 声しか 無ければ 読み上げ なし");
+ VOICE.bad={};delete navigator.onLine;delete globalThis.speechSynthesis;delete globalThis.SpeechSynthesisUtterance;UI.active=false;voiceSet("");VOICE.list=[];VOICE.ja=false;VOICE.en=false}
+// 同じ レベルの 問題を 使い切っても、前の 回と 同じ 問題が つづけて 出ない（レベルごとに 一巡）
+S=FRESH();migrate();dayRoll();S.lv.eng=3;{let repeats=0,total=0,prev=new Set();const lv3=poolOf("eng").filter(q=>q.lv===3).length;
+ for(let d=0;d<40;d++){const s=buildSession("eng");for(const it of s.items){total++;if(prev.has(it.id))repeats++}prev=new Set(s.items.map(it=>it.id))}
+ ok(lv3>=15&&repeats===0&&S.used.eng.length<=lv3+5,"ことば lv3（"+lv3+"問）を 40回：前の 回と 同じ 問題は "+repeats+" / "+total+"、出題ずみは 一巡ごとに 消える（"+S.used.eng.length+"）")}
+// スポットは 右はし（ぬし・うらボス の 場所 x=90）に かからず、となりどうしも はなれる
+S=FRESH();migrate();dayRoll();{let maxX=0,minGap=99;for(let k=0;k<300;k++){const xs=genSpots(AREAS[k%AREAS.length]).map(s=>s.x).sort((a,b)=>a-b);maxX=Math.max(maxX,xs[xs.length-1]);for(let i=1;i<xs.length;i++)minGap=Math.min(minGap,xs[i]-xs[i-1])}
+ ok(maxX<=76&&minGap>=7,"スポットの x は 76 まで、となりとは 7 以上: max="+maxX+" gap="+minGap)}
+
 console.log("== 5. 日替わり ==");
 S=FRESH();migrate();dayRoll();S.daily.done.num=1;S.daily.d="2000-01-01";
 ok(dayRoll()===true&&!S.daily.done.num,"日付が変わると きょうの分 がリセット");

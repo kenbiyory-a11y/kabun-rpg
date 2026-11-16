@@ -17,7 +17,8 @@ const MINIGAMES=[
  // 1) しんけいすいじゃく：3くみ（6まい）。はじめに すこしだけ ぜんぶ 見える。5かい まちがえると おしまい
  {id:"memory",n:"しんけいすいじゃく",how:"おなじ えを 2まい めくろう！",w:1.2,ok:()=>true,
   start(c){const pics=mgShuffle(zukanAll().filter(o=>o.area===c.z.area&&o.img&&o.id!==c.z.id)).slice(0,3);
-    const faces=pics.length===3?pics.map(o=>zPhotoHtml(o)):mgShuffle(MG_FACE).slice(0,3).map(e=>`<span class="mgface">${e}</span>`);
+    const fbs=mgShuffle(MG_FACE).slice(0,3); // 写真が 読めないとき（オフラインで まだ 見ていない 写真）の かわり。くみ ごとに ちがう 絵に する（いきものの 絵文字は 同じ ものが 多い）
+    const faces=pics.length===3?pics.map((o,k)=>zPhotoHtml(o,fbs[k])):fbs.map(e=>`<span class="mgface">${e}</span>`);
     const order=mgShuffle([0,0,1,1,2,2]);const grid=el("div","mggrid c3");c.box.append(grid);let open=[],matched=0,miss=0,lock=true,over=false;const LIFE=5;
     const hearts=()=>{c.foot.textContent="❤️".repeat(LIFE-miss)+"🤍".repeat(miss)};hearts();
     const cards=order.map((f,i)=>{const b=el("button","mgflip up",`<span class="front">${faces[f]}</span><span class="back">❓</span>`);b.dataset.f=f;grid.append(b);
@@ -63,7 +64,7 @@ const MINIGAMES=[
     return ()=>{over=true;clearInterval(iv);clearInterval(tick)}}},
  // 5) かげあわせ：かげ と おなじ かたちの しゃしんを えらぶ（しゃしん と きりぬき が ある いきもの だけ）
  {id:"kage",n:"かげあわせ",how:"かげと おなじ かたちは どれ？",w:1,
-  ok:z=>!!(z.cut&&z.img&&zukanAll().filter(o=>o.area===z.area&&o.id!==z.id&&o.img).length>=2),
+  ok:z=>!!(z.cut&&z.img&&(typeof navigator==="undefined"||navigator.onLine!==false)&&zukanAll().filter(o=>o.area===z.area&&o.id!==z.id&&o.img).length>=2), // オフラインでは 出さない（写真が 読めないと 見分けが つかない）
   start(c){c.box.classList.add("col");c.box.append(el("div","mgsil",zSilHtml(c.z)));
     const others=mgShuffle(zukanAll().filter(o=>o.area===c.z.area&&o.id!==c.z.id&&o.img)).slice(0,2);
     const row=el("div","mgrow");mgShuffle([c.z,...others]).forEach(o=>{const b=el("button","mgcard",zPhotoHtml(o));if(o.id===c.z.id)b.dataset.ok="1";

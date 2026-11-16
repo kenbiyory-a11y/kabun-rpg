@@ -39,6 +39,8 @@
 <script src="../js/settings.js" defer></script>
 <script defer>
 window.addEventListener("DOMContentLoaded",()=>{
+  // この ページは localStorage を ぜんぶ 消して テストする。公開サイト（GitHub Pages）で 開くと その端末の セーブ・暗証番号が 消えるので、手元の サーバーでだけ 動かす
+  if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)){document.title="LOCAL ONLY";document.body.insertAdjacentHTML("afterbegin","<p style=\"padding:16px;font-size:1.1rem\">この ページは 開発用の テストです。手元の サーバー（localhost）でだけ 動きます。ここでは セーブデータを 守るため 止めました。</p>");return}
 const L=[];const log=(...a)=>L.push(a.join(" "));let fails=0;
 window.onerror=(m,src,line)=>{log("JSERROR",m,src,line);fails++};
 const chk=(c,m)=>{if(!c)fails++;log(c?"ok:":"FAIL:",m)};
@@ -114,7 +116,14 @@ function mgAsync(){try{
     S.sub="map";const s1=begin(1,"tap");
     setTimeout(()=>{chk(S.sub==="fled"&&!S.dex[s1.z]&&S.items.net===3&&!s1.done&&s1.gone==="lose","時間ぎれ（12秒）で にげる（みつ で よびもどせる）");
       S.sub="map";const s2=begin(2,"tap");S.view="growth";S.sub="menu";render();
-      setTimeout(()=>{chk(S.view==="growth"&&S.sub==="menu"&&!s2.done&&!S.dex[s2.z]&&UI.enc&&UI.enc.stop===null,"とちゅうで タブを 移ると ゲームは 止まり、何も起きない");finish()},13500)},13500)},1000);
+      setTimeout(()=>{chk(S.view==="growth"&&S.sub==="menu"&&!s2.done&&!S.dex[s2.z]&&UI.enc&&UI.enc.stop===null,"とちゅうで タブを 移ると ゲームは 止まり、何も起きない");quitAsync(zs,begin)},13500)},13500)},1000);
+}catch(e){log("EXC",e&&e.stack||e);fails++;finish()}}
+// 「やめる」で 閉じた ゲーム（時間ぎれの ある おいかけ タッチ）の タイマーが 残って、次の ゲームを 勝手に「にげちゃった」に しない（2026-11-14）
+function quitAsync(zs,begin){try{
+  S.view="battle";S.sub="map";render();const sA=begin(2,"tap");const q=document.querySelector("#mgfull .mgquit");chk(!!q,"ミニゲームに「やめる」が ある");q.click();
+  chk(S.sub==="map"&&!$("mgfull")&&UI.enc===null,"やめる → 地図へ");
+  const sB=begin(2,"memory");
+  setTimeout(()=>{chk(S.sub==="mg"&&!!$("mgfull")&&UI.enc&&UI.enc.over===false&&!$("mgfull").querySelector(".mgresult")&&!sB.gone,"やめた ゲームの タイマーは 止まり、次の ゲームは 勝手に 終わらない");finish()},14000);
 }catch(e){log("EXC",e&&e.stack||e);fails++;finish()}}
 function finish(){$("log").textContent=L.join("\n");document.title="DONE "+(fails?"NG":"OK")}
 });

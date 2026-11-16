@@ -12,5 +12,5 @@ ctx.window=ctx;ctx.globalThis=ctx;
 ctx.__imgs=[];ctx.Image=function(){Object.defineProperty(this,"src",{set(v){ctx.__imgs.push(String(v))}})}; // 読みに行った 画像の URL を 記録するだけの にせの Image（chars.js の preloadChars 用）
 vm.createContext(ctx);
 function loadFile(rel){const p=path.join(ROOT,rel);if(!fs.existsSync(p)){console.log("  (skip, missing)",rel);return false}vm.runInContext(fs.readFileSync(p,"utf8"),ctx,{filename:rel});return true}
-["js/data.js","js/quiz.js","js/quiz/num.js","js/quiz/eng.js","js/quiz/flag.js","js/quiz/animal.js","js/quiz/pref.js","js/quiz/trip.js","js/zukan.js","js/state.js","js/voice.js","js/chars.js","js/minigame.js","js/outside.js"].forEach(loadFile);
+["js/data.js","js/quiz.js","js/quiz/num.js","js/quiz/eng.js","js/quiz/flag.js","js/quiz/animal.js","js/quiz/pref.js","js/quiz/trip.js","js/zukan.js","js/state.js","js/media.js","js/backup.js","js/voice.js","js/chars.js","js/minigame.js","js/outside.js"].forEach(loadFile);
 vm.runInContext(fs.readFileSync(path.join(__dirname,"tests.js"),"utf8"),ctx,{filename:"tests.js"});

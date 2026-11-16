@@ -59,6 +59,8 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-
 .sprite.walker{position:absolute;font-size:3.4rem;line-height:1;transform:translate(-50%,-85%);transition:left .6s linear,top .6s linear;z-index:4}
 .sprite.walker.flip{transform:translate(-50%,-85%) scaleX(-1)}
 .sprite.walker.walk{animation:walkbob .3s ease-in-out infinite}
+/* カブーンの絵は タップを 素通しにする。絵の 下に かくれた スポット・ぬし・エリアの ふだ を 押せるように（2026-11-14：ぬし に まけた あと 再挑戦 できなかった） */
+.field.map .sprite.walker,.field.world .sprite.walker{pointer-events:none}
 @keyframes walkbob{0%,100%{margin-top:0}50%{margin-top:-6px}}
 /* そと：かげ・しゃしん・つかまえた カード */
 .zsil{filter:brightness(0);opacity:.92}

@@ -6,6 +6,6 @@ function spriteHtml(id,fallback){const emoji=fallback!=null?fallback:(CHARS[id]|
 function preloadChars(){
   const ids=CHAR_FILES.filter(id=>id in CHARS);let pending=ids.length,found=0;
   if(!pending)return;
-  const done=()=>{if(--pending===0&&found&&typeof render==="function"&&S&&S.sub==="menu")render()};
+  const done=()=>{if(--pending===0&&found&&typeof render==="function"&&S&&S.sub==="menu"&&!typing())render()}; // 入力の 途中（なまえ など）は 描きなおさない。つぎの 操作で 絵に 変わる
   for(const id of ids){const im=new Image();im.onload=()=>{CHAR_OK[id]=true;found++;done()};im.onerror=()=>{CHAR_OK[id]=false;done()};im.src=`./img/chars/${id}.png`}
 }

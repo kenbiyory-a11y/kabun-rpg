@@ -36,10 +36,12 @@ async function importFile(file){
     catch(e){S.msg="読み込めませんでした。カブーンのバックアップ（zip）ではないようです。"}
     UI.busy=false;render();return}
   try{importJsonText(await file.text())}catch(e){S.msg="ファイルを読めませんでした。";render()}}
+// 読み込む セーブを 組み立てる（migrate と dayRoll を 通す）。形が おかしければ 例外。いまの S には さわらない（途中で 失敗しても かならず もとに もどす）
+function prepSave(obj){const keep=S;try{S=Object.assign(FRESH(),obj);migrate();dayRoll();return S}finally{S=keep}}
 async function applyImport(){const pi=UI.pendingImport;UI.pendingImport=null;if(!pi)return;const {idx,zip}=pi;
   UI.busy=true;UI.busyText="読み込んでいます…";render();let pmsg="";
   // 先にセーブ本体を組み立てる。壊れていたら端末のデータには触らずにやめる
-  let next;try{next=Object.assign(FRESH(),idx.save);const keep=S;S=next;migrate();dayRoll();next=S;S=keep}
+  let next;try{next=prepSave(idx.save)}
   catch(e){UI.busy=false;S.msg="読み込めませんでした（セーブデータの形がちがいます）。端末のデータはそのままです。";S.sub="backup";render();return}
   try{
     if(zip){
@@ -59,14 +61,16 @@ async function applyImport(){const pi=UI.pendingImport;UI.pendingImport=null;if(
   stashPrev();S=next;S.view="settings";S.sub="menu";UI.draft="";
   if(S.bgm.startsWith("a:")&&!AU.has(S.bgm.slice(2)))S.bgm="gen1";
   S.msg=`読み込みました（ひびの記録 ${S.diary.length}こ、おもいで ${S.memories.length}こ${pmsg}）。もとに戻すときは「ひとつ前の セーブに もどす」`;UI.busy=false;save();render()}
-async function resetAll(){UI.busy=true;UI.busyText="消しています…";render();stashPrev();for(const s of STORES){try{await sClear(s)}catch(e){}}PH.clear();VM.clear();AU.clear();S=FRESH();UI.draft="";UI.busy=false;UI.replay=false;UI.introSaid=false;
+async function resetAll(){UI.busy=true;UI.busyText="消しています…";render();stashPrev();for(const s of STORES){try{await sClear(s)}catch(e){}}PH.clear();VM.clear();AU.clear();S=FRESH();migrate();UI.draft="";UI.nameDraft=""; // migrate：flags を はじめての 起動と 同じに そろえる（無いと、なまえを 決めて すぐ 閉じたとき おはなし の 残りが 飛んだ）
+  UI.busy=false;UI.replay=false;UI.introSaid=false;
   for(const key of [SAVE_KEY,...OLD_KEYS]){try{localStorage.removeItem(key)}catch(e){}}dayRoll();S.view="growth";S.sub="menu";render()}
 // ↩️ 全消去・読み込みの直前のセーブに戻す（写真・動画は戻らない）
 function restorePrev(){let v=null;try{v=localStorage.getItem(PREV_KEY)}catch(e){}
   if(!v){S.msg="ひとつ前のセーブがありません";S.sub="backup";render();return}
   let o=null;try{o=JSON.parse(v)}catch(e){}
   if(!valid(o)){S.msg="ひとつ前のセーブが読めませんでした";S.sub="backup";render();return}
-  stashPrev();S=Object.assign(FRESH(),o);migrate();dayRoll();S.view="settings";S.sub="menu";UI.replay=false;
+  let next;try{next=prepSave(o)}catch(e){S.msg="ひとつ前のセーブが読めませんでした";S.sub="backup";render();return}
+  stashPrev();S=next;S.view="settings";S.sub="menu";UI.replay=false;
   if(S.bgm.startsWith("a:")&&!AU.has(S.bgm.slice(2)))S.bgm="gen1";
   S.msg=`ひとつ前のセーブに戻しました（ひびの記録 ${S.diary.length}こ）`;save();render()}
 // 🧩 読めなかったセーブをそのまま書き出す

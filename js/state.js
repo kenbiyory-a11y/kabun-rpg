@@ -58,7 +58,8 @@ function migrate(){
   if(!["growth","battle","diary","settings"].includes(S.view))S.view="growth";
   if(S.view==="diary"&&S.sub==="dentry"&&!S.diary[S.pidx])S.sub="menu";
   if(!["menu","dentry","backup","stats","cap","sound","pin","dev","paste","kids","voicepick"].includes(S.sub))S.sub="menu";
-  if(S.sess&&(typeof S.sess!=="object"||!CATS.includes(S.sess.cat)||!Array.isArray(S.sess.items)||!Array.isArray(S.sess.res)||typeof S.sess.i!=="number"||S.sess.i<0||S.sess.i>S.sess.items.length||(S.sess.d!==ymd()&&!S.sess.result)))S.sess=null;
+  if(S.sess&&(typeof S.sess!=="object"||!CATS.includes(S.sess.cat)||!Array.isArray(S.sess.items)||!Array.isArray(S.sess.res)||typeof S.sess.i!=="number"||S.sess.i<0||S.sess.i>S.sess.items.length))S.sess=null;
+  if(S.sess&&S.sess.d!==ymd()&&!S.sess.result&&!settleSess())S.sess=null; // きのうの セッション：5問とも 答え終わっていれば 採点して 結果を のこす。途中なら 捨てる
   if(typeof S.hp!=="number"||S.hp<=0||S.hp>maxHp())S.hp=maxHp();
   S.line=0;S.msg=null;
 }
@@ -69,12 +70,18 @@ function load(){for(const key of [SAVE_KEY,...OLD_KEYS]){let v=null;try{v=localS
     try{const o=JSON.parse(v);if(valid(o)){S=Object.assign(FRESH(),o);return key}}catch(e){}
     if(key===SAVE_KEY){UI.loadWarn=true;try{if(!localStorage.getItem(BROKEN_KEY))localStorage.setItem(BROKEN_KEY,v)}catch(e){}}}
   return null}
-function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));UI.saveErr=false}catch(e){UI.saveErr=true}}
+function save(){if(UI.stale)return; // ほかの タブ・まど が 新しい セーブを 書いた（app.js の storage イベント）。古い 中身で 上書きしない
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));UI.saveErr=false}catch(e){UI.saveErr=true}}
 // 全消去・読み込みの直前に、いまのセーブを「ひとつ前」として退避する
 function stashPrev(){try{const v=localStorage.getItem(SAVE_KEY);if(v)localStorage.setItem(PREV_KEY,v)}catch(e){}}
 // 日付が変わったら きょうの分 をリセット（端末のローカル日付）。採点ずみの結果画面は残す
-function dayRoll(){const t=ymd();if(S.daily.d!==t){S.daily={d:t,done:{},score:{},diary:false,bonus:false,bonusNet:false,explore:null};if(S.sess&&S.sess.d!==t&&!S.sess.result)S.sess=null;if(S.explore&&S.explore.d!==t)S.explore=null;return true}return false}
+// 5問とも 答え終わって「つぎへ」を 押していない セッションを 採点する（日付が 変わって 捨てられる 前に。きのうの 分として 数え、きょうの 回数は 減らさない）
+function settleSess(){const s=S.sess;if(!s||s.result||!Array.isArray(s.items)||!Array.isArray(s.res)||!s.items.length||s.res.length<s.items.length)return false;
+  try{s.i=s.items.length;s.phase=null;s.pending=false;s.msg=null;finishSession()}catch(e){return false}return !!s.result}
+function dayRoll(){const t=ymd();if(S.daily.d!==t){if(S.sess&&S.sess.d!==t)settleSess();S.daily={d:t,done:{},score:{},diary:false,bonus:false,bonusNet:false,explore:null};if(S.sess&&S.sess.d!==t&&!S.sess.result)S.sess=null;if(S.explore&&S.explore.d!==t)S.explore=null;return true}return false}
 const $=id=>document.getElementById(id);
+// 入力欄に 文字を 入れている 途中か（裏の 読み込みが 終わったときに 描きなおして 入力を 消さないため）
+function typing(){try{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName))}catch(e){return false}}
 function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 // esc に加えて、国旗の絵文字（地域表示記号2文字）を同梱 SVG の <img> に置き換える（画像が無い国はそのまま）

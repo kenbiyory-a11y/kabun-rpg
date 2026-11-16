@@ -28,6 +28,8 @@
 <script src="../js/settings.js" defer></script>
 <script defer>
 window.addEventListener("DOMContentLoaded",()=>{
+  // この ページは localStorage を ぜんぶ 消して テストする。公開サイト（GitHub Pages）で 開くと その端末の セーブ・暗証番号が 消えるので、手元の サーバーでだけ 動かす
+  if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)){document.title="LOCAL ONLY";document.body.insertAdjacentHTML("afterbegin","<p style=\"padding:16px;font-size:1.1rem\">この ページは 開発用の テストです。手元の サーバー（localhost）でだけ 動きます。ここでは セーブデータを 守るため 止めました。</p>");return}
 const L=[];const log=(...a)=>L.push(a.join(" "));
 window.onerror=(m,src,line)=>{log("JSERROR",m,src,line)};
 const txt=()=>$("msgbox").innerText;
@@ -180,6 +182,18 @@ try{
   S.sub="menu";render();chk(UI.world2===true&&wn("dino").classList.contains("today")&&wn("deep").classList.contains("busy"),"もどっても ふしぎな せかい の ちず。きょうは ほかは また あした");
   wn("door").click();chk(UI.world2===false&&!!wn("grass")&&wn("grass").classList.contains("busy"),"とびら で もとの せかい へ");
   S.view="diary";S.sub="dex";UI.dexId=null;render();chk(txt().includes("きょうりゅうじだい")&&txt().includes("うちゅう")&&txt().includes("ぬし　6 / 10"),"ずかん に キングの 3エリア（ぬし の かず は 10 の まま）");
+  // ---- 2026-11-14 の バグ修正 ----
+  S.view="battle";S.sub="menu";render();chk(getComputedStyle($("spWorld")).pointerEvents==="none","せかいちず：カブーンの絵は タップを 素通し");
+  {S.daily.explore=null;S.explore=null;enterArea(AREAS[0]);chk(getComputedStyle($("spWalk")).pointerEvents==="none","たんけんの 地図：カブーンの絵は タップを 素通し（下の スポット・ぬし を 押せる）");S.sub="menu";render()}
+  {const keepS=S;const before=JSON.stringify(S);UI.pendingImport={idx:{app:"kabun",save:{name:"ともだち",ch:0,str:1,wise:1,world:1,heart:1,view:"growth",diary:[null]}},zip:null};applyImport();
+   chk(S===keepS&&S.name!=="ともだち"&&String(S.msg).includes("読み込めませんでした")&&S.sub==="backup"&&UI.busy===false,"こわれた バックアップの 読み込みに 失敗しても、いまの データの まま");
+   S.msg=null;save();chk(JSON.parse(localStorage.getItem("kabun5")).name===keepS.name,"その あと 保存しても もとの データ")}
+  {const keep=JSON.stringify(S);S.flags.intro=false;S.name="";S.kids=[];S.intro=2;S.view="growth";S.sub="menu";render();const inp=$("nameInput");inp.value="はる";inp.dispatchEvent(new Event("input"));render();
+   chk($("nameInput")&&$("nameInput").value==="はる","なまえ の 入力の 途中で 描きなおされても 消えない");UI.nameDraft="";S=JSON.parse(keep);render()}
+  {const keep=JSON.stringify(S);S.ch=10;S.str=S.wise=S.world=S.heart=98;S.foe=mkFoe(10);S.foe.hp=0;S.view="battle";S.sub="evolve";S.line=1;render();
+   chk(txt().includes("キング カブーン")&&!txt().includes("あたらしい わざ")&&txt().includes("120"),"キングへの 進化（Lv50）：わざ は まだ 変わらないので「あたらしい わざ」と 言わない");
+   S.str=S.wise=S.world=S.heart=125;S.line=1;render();chk(txt().includes("あたらしい わざ 4つ")&&txt().includes("おうさまのつの"),"ちからが 120 を こえていれば おうさまの わざ 4つ");
+   S.ch=0;S.str=S.wise=S.world=S.heart=8;S.foe=mkFoe(0);S.foe.hp=0;S.sub="evolve";S.line=1;render();chk(txt().includes("あたらしい わざ 4つ"),"ようちゅう への 進化は あたらしい わざ 4つ");S=JSON.parse(keep);render()}
   S.view="growth";S.sub="menu";render();
 }catch(e){log("EXC",e&&e.stack||e)}
 $("log").textContent=L.join("\n");document.title="DONE "+(L.some(l=>l.startsWith("FAIL")||l.startsWith("JSERROR")||l.startsWith("EXC"))?"NG":"OK");

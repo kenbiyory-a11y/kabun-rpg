@@ -52,7 +52,13 @@ function buildSession(cat){
   if(pool.length&&pool.every(q=>used.has(q.id))){usedArr.length=0;used=new Set()}
   const taken=new Set();const gcount={};
   // 探す順：そのレベルの未出題 → そのレベルの出題済み → 隣のレベル…（レベル1を使い切っても急に lv3 が出ないように）
+  // その レベルの 問題を ぜんぶ 出し終えたら、その レベルの「出題ずみ」を 消して もう一巡する。さいきん 出した 分（さいご の 5問まで）は のこして、きのうの 問題が すぐ また 出ないように
+  const recycle=l=>{const lp=pool.filter(q=>q.lv===l);if(!lp.length||!lp.every(q=>used.has(q.id)))return;
+    const ids=new Set(lp.map(q=>q.id));const keep=new Set(usedArr.filter(id=>ids.has(id)).slice(-Math.min(5,Math.floor(lp.length/3))));
+    for(let i=usedArr.length-1;i>=0;i--)if(ids.has(usedArr[i])&&!keep.has(usedArr[i]))usedArr.splice(i,1);
+    for(const id of ids)if(!keep.has(id))used.delete(id)};
   const take=(wantLv,allowUsedAll)=>{
+    if(!allowUsedAll)recycle(wantLv);
     const lvs=[wantLv,wantLv-1,wantLv+1,wantLv-2,wantLv+2].filter(l=>l>=1&&l<=3);
     for(const l of lvs){
       for(const allowUsed of (l===wantLv||allowUsedAll)?[false,true]:[false]){

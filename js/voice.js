@@ -1,18 +1,23 @@
 // ---------- よみあげ（端末内蔵の音声合成。通信なし） ----------
 // 日本語の音声が無い端末では何も鳴らさず、🔊 も出さない。ブラウザの制限で、最初のタップより前は話せない（say() が false を返すので、呼び元は「読んだ」扱いにしない）。
-const VOICE={list:[],ja:false,en:false};
+const VOICE={list:[],ja:false,en:false,bad:{}}; // bad：この 起動中に 読み上げに 失敗した ネットの声（通信が 戻ったら 消す）
 function loadVoices(){try{VOICE.list=(window.speechSynthesis&&speechSynthesis.getVoices())||[]}catch(e){VOICE.list=[]}
   const langs=VOICE.list.map(v=>String(v.lang||"").replace("_","-").toLowerCase());
   VOICE.ja=langs.some(l=>l.startsWith("ja"));VOICE.en=langs.some(l=>l.startsWith("en"))}
-if("speechSynthesis" in window){loadVoices();try{speechSynthesis.onvoiceschanged=()=>{const had=VOICE.ja;loadVoices();if(!had&&VOICE.ja&&typeof render==="function"&&S&&S.sub==="menu")render()}}catch(e){}}
-function voiceOK(){return !!(S&&S.voice&&("speechSynthesis" in window)&&VOICE.ja)}
+if("speechSynthesis" in window){loadVoices();try{speechSynthesis.onvoiceschanged=()=>{const had=VOICE.ja;loadVoices();if(!had&&VOICE.ja&&typeof render==="function"&&S&&S.sub==="menu"&&!typing())render()}}catch(e){}
+  try{if(typeof addEventListener==="function")addEventListener("online",()=>{VOICE.bad={}})}catch(e){}}
+// いま 使える 声か：端末の声（localService）は いつでも。ネットの声は 通信が あって、この 起動中に 失敗していなければ。
+// 端末の声か どうかを 教えない 環境（localService が どれも true で ない）では、オフラインでも ためす
+function voiceOffline(){try{return typeof navigator!=="undefined"&&navigator.onLine===false}catch(e){return false}}
+function voiceUsable(v){if(!v||VOICE.bad[v.name])return false;if(v.localService||!voiceOffline())return true;return !VOICE.list.some(x=>x.localService)}
+function voiceOK(){return !!(S&&S.voice&&("speechSynthesis" in window)&&VOICE.ja&&voicesOf("ja").some(voiceUsable))}
 function canSpeak(){try{if(navigator.userActivation)return navigator.userActivation.hasBeenActive}catch(e){}return !!UI.active}
 // 声の選択（日本語だけ）。端末によって入っている声が違うので、セーブではなく端末の localStorage に入れる
 const VOICE_KEY="kabun-voice-ja";
 function voiceGet(){try{return localStorage.getItem(VOICE_KEY)||""}catch(e){return ""}}
 function voiceSet(name){try{if(name)localStorage.setItem(VOICE_KEY,name);else localStorage.removeItem(VOICE_KEY)}catch(e){}}
 function voicesOf(lang){return VOICE.list.filter(v=>String(v.lang||"").replace("_","-").toLowerCase().startsWith(lang))}
-function pickVoice(lang){const c=voicesOf(lang);
+function pickVoice(lang){const c=voicesOf(lang).filter(voiceUsable);
   if(lang==="ja"){const want=voiceGet();const hit=want&&c.find(v=>v.name===want);if(hit)return hit}
   // えらんでいなければ 自然な声を 先に（Natural / Premium / Enhanced / 拡張 → Google → そのほか）。同じなら 端末内蔵
   let best=null,bs=-1;for(const v of c){const s=voiceRank(v)*2+(v.localService?1:0);if(s>bs){bs=s;best=v}}
@@ -24,7 +29,9 @@ function speechText(t){return String(t).replace(/[ \u3000]+/g," ").replace(/ (?=
 // 表示用の短い名前（"Microsoft Nanami Online (Natural)" → "Nanami (Natural)"）
 function voiceLabel(v){return String(v.name||"").replace(/^Microsoft\s+/,"").replace(/\s+Online/,"").replace(/\s+-\s+Japanese.*$/,"").trim()||"(なまえなし)"}
 // parts：文字列（日本語）か [[文, "ja"|"en"], …]。話し始められたら true
-function say(parts){
+// ネットの声が 読めなかった ときの エラー（とりけし・中断は 失敗に 数えない）
+const VOICE_FAIL=/network|synthesis-unavailable|synthesis-failed|voice-unavailable|language-unavailable/;
+function say(parts,retry){
   if(!voiceOK()||!canSpeak())return false;const segs=typeof parts==="string"?[[parts,"ja"]]:(Array.isArray(parts)?parts:[]);
   try{speechSynthesis.cancel()}catch(e){return false}
   const us=[];
@@ -33,7 +40,12 @@ function say(parts){
     const u=new SpeechSynthesisUtterance(l==="ja"?speechText(text):String(text));u.voice=v;u.lang=v.lang||(l==="en"?"en-US":"ja-JP");u.rate=l==="en"?0.9:0.95;u.pitch=1;us.push(u)}
   if(!us.length)return false;
   // 読み上げ中は BGM を小さくする（最初の発話で下げ、最後の発話で戻す）
-  us[0].onstart=()=>{try{duck(true)}catch(e){}};const last=us[us.length-1];last.onend=last.onerror=()=>{try{duck(false)}catch(e){}};
+  us[0].onstart=()=>{try{duck(true)}catch(e){}};const last=us[us.length-1];last.onend=()=>{try{duck(false)}catch(e){}};
+  // ネットの声が 失敗したら（オフライン など）その声を 外して、端末の声で 1回だけ 読みなおす。端末の声も 無ければ「きくだけ」の 問題を 文字に 切りかえる
+  for(const u of us)u.onerror=ev=>{if(u===last){try{duck(false)}catch(e){}}
+    const v=u.voice;if(!v||v.localService||!VOICE_FAIL.test(String((ev&&ev.error)||""))||VOICE.bad[v.name])return;VOICE.bad[v.name]=true;
+    if(!retry&&voiceOK()){say(parts,true);return}
+    try{duck(false)}catch(e){}try{if(!voiceOK()&&typeof render==="function"&&S.view==="growth"&&S.sub==="quiz"&&!typing())render()}catch(e){}};
   let ok=false;for(const u of us){try{speechSynthesis.speak(u);ok=true}catch(e){}}
   return ok;
 }

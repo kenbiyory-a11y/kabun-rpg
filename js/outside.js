@@ -16,7 +16,7 @@ function zukanOf(a){return zukanAll().filter(z=>z.area===a.id)}
 function zById(id){return zukanAll().find(z=>z.id===id)||null}
 function zLeft(a){return zukanOf(a).filter(z=>!S.dex[z.id])}
 // しゃしん（img/zukan/<id>.jpg）と かげ（きりぬき img/zukan/<id>_cut.png を まっくろに）。画像が無い・読めないときは 絵文字
-function zPhotoHtml(z){return z.img?`<img class="zphoto" src="${IMG_BASE}zukan/${z.id}.jpg" alt="" data-fb="${z.ico}" onerror="zFail(this,'zemo')">`:`<span class="zemo">${z.ico}</span>`}
+function zPhotoHtml(z,fb){return z.img?`<img class="zphoto" src="${IMG_BASE}zukan/${z.id}.jpg" alt="" data-fb="${fb||z.ico}" onerror="zFail(this,'zemo')">`:`<span class="zemo">${fb||z.ico}</span>`}
 function zSilHtml(z){return z.cut?`<img class="zsil" src="${IMG_BASE}zukan/${z.id}_cut.png" alt="" data-fb="${z.ico}" onerror="zFail(this,'zsil emo')">`:`<span class="zsil emo">${z.ico}</span>`}
 function zFail(im,cls){try{im.replaceWith(el("span",cls,im.dataset.fb||"❓"))}catch(e){}}
 function uraOf(id){return (typeof URA==="undefined"?[]:URA).find(u=>u.id===id)||null}
@@ -31,7 +31,9 @@ function genSpots(a){
   const kinds=[...picks.map(()=>"creature"),"net","look"];if(picks.length<BUG_SPOTS)kinds.push("look");
   for(let i=kinds.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[kinds[i],kinds[j]]=[kinds[j],kinds[i]]}
   const [g0,g1]=a.ground;const out=[];let pi=0;
-  kinds.forEach((k,i)=>{const x=Math.round(16+70*(i+0.5)/kinds.length+(Math.random()*8-4));const y=Math.round(g0+3+Math.random()*(g1-g0-8));
+  // x は 14〜76% に ならべる：右はし（x=90）の ぬし・うらボス と 重ならず、となりどうしも まんなかが 隠れない 間隔（スマホ幅で 22px 以上）に する
+  const jit=Math.min(2.5,62/kinds.length*0.18);
+  kinds.forEach((k,i)=>{const x=Math.round(14+62*(i+0.5)/kinds.length+(Math.random()*2-1)*jit);const y=Math.round(g0+3+Math.random()*(g1-g0-8));
     const s={k,x,y,done:false,cover:AREA_COVER[a.id]||"🌿"};
     if(k==="creature"){s.z=picks[pi++].id;s.flee=Math.random()<FLEE_RATE}
     if(k==="net")s.cover="✨";if(k==="look")s.cover=String(a.look).split(" ")[0];
@@ -99,11 +101,12 @@ function mgOpen(g,z){const old=$("mgfull");if(old)old.remove();
   const o=el("div","mgfull");o.id="mgfull";const win=el("div","mgwin");o.append(win);
   win.append(el("div","mghead",`<span class="mgwho">${zSilHtml(z)}</span><span class="mgtitle"><b>${esc(g.n)}</b><small>${esc(g.how)}</small></span>`));
   const box=el("div","mgarena");box.id="mgbox";const foot=el("div","mgfoot");win.append(box,foot);
-  const quit=el("button","mgquit","やめる");quit.onclick=()=>{if(UI.enc&&UI.enc.over)return;UI.enc=null;S.sub="map";sfx("tap");render()};win.append(quit);
+  // やめる：先に mgCleanup で ゲームの タイマーを 止める（UI.enc を 消してからだと 止まらず、次の 出会いが 勝手に「にげちゃった」に なった）
+  const quit=el("button","mgquit","やめる");quit.onclick=()=>{if(UI.enc&&UI.enc.over)return;mgCleanup();UI.enc=null;S.sub="map";sfx("tap");render()};win.append(quit);
   document.body.append(o);
   const st={dead:false,timers:[]};
   const later=(fn,ms)=>{if(UI.instantWalk){if(!st.dead)fn();return}st.timers.push(setTimeout(()=>{if(!st.dead)fn()},ms))};
-  let stop2=null;try{stop2=g.start({box,foot,z,done:encResult,later})}catch(e){console.error(e);stop2=null}
+  let stop2=null;try{stop2=g.start({box,foot,z,done:w=>{if(!st.dead)encResult(w)},later})}catch(e){console.error(e);stop2=null}
   return ()=>{st.dead=true;st.timers.forEach(clearTimeout);if(typeof stop2==="function"){try{stop2()}catch(e){}}}}
 // ミニゲームの 結果。すこし まってから 反映（○× の 見た目を 見せる）
 function encResult(win){const e=UI.enc;if(!e||e.over)return;e.over=true;e.win=!!win;sfx(win?"ok":"ng");

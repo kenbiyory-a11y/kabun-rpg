@@ -91,10 +91,10 @@ function nameSelect(msg,menu,text){
   if(!UI.introSaid&&say(text))UI.introSaid=true;
   if(voiceOK())msg.append(spkBtn(text));
   menu.className="menu";
-  const pick=n=>{S.name=n;if(!S.kids.includes(n)&&S.kids.length<KIDS_MAX)S.kids.push(n);S.intro=(S.intro||0)+1;UI.introSaid=false;UI.sayPrefix=`${n}、よろしくね！`;sfx("gain");save();render()};
+  const pick=n=>{UI.nameDraft="";S.name=n;if(!S.kids.includes(n)&&S.kids.length<KIDS_MAX)S.kids.push(n);S.intro=(S.intro||0)+1;UI.introSaid=false;UI.sayPrefix=`${n}、よろしくね！`;sfx("gain");save();render()};
   for(const n of S.kids){const b=el("button","wide big2",esc(n));b.onclick=()=>pick(n);menu.append(b)}
   if(S.kids.length<KIDS_MAX){
-    const inp=el("input");inp.id="nameInput";inp.placeholder=S.kids.length?"ほかの なまえ":"なまえを いれてね";inp.maxLength=8;inp.style.gridColumn="1/-1";
+    const inp=el("input");inp.id="nameInput";inp.placeholder=S.kids.length?"ほかの なまえ":"なまえを いれてね";inp.maxLength=8;inp.style.gridColumn="1/-1";inp.value=UI.nameDraft||"";inp.oninput=()=>{UI.nameDraft=inp.value}; // 入力の 途中で 描きなおされても 消えないように
     const b=el("button","wide",S.kids.length?"この なまえで はじめる":"ぼうけんを はじめる");b.style.gridColumn="1/-1";b.onclick=()=>{const n=inp.value.trim();if(!n){inp.focus();return}pick(n)};
     inp.addEventListener("keydown",e=>{if(e.key==="Enter")b.click()});menu.append(inp,b);
   }
@@ -249,10 +249,11 @@ function renderBattle(msg,menu,tapBtn){
   if(S.sub==="evolve"){
     const from=stageIdx(),to=c.evolve;
     if(S.line===0){fieldGrowth(from,true);sfx("evolve");const t="おや……？ カブーンの ようすが……！";typeText(msg,t,()=>{msg.append(el("span","cur","▼"))});say(t);tapBtn("▶ つぎへ",()=>{S.line=1;save();render()})}
-    else{fieldGrowth(to,true);const mv=STATS.map(k=>`${STAT_ICO[k]} ${esc(moveAt(k,to,S[k]).n)}`).join("　");
+    else{fieldGrowth(to,true);const nm=STATS.filter(k=>moveAt(k,from,S[k]).n!==moveAt(k,to,S[k]).n); // この 進化で 変わる わざ だけ（キングの わざは それぞれの ちから 120 から なので、進化の ときには まだ 変わらない ことが 多い）
+      const mv=nm.map(k=>`${STAT_ICO[k]} ${esc(moveAt(k,to,S[k]).n)}`).join("　");
       let extra="";if(to===3)extra='<div class="note2">🌳 そとへ でられるように なった！ 「そと」の タブで くさむらを たんけんしよう</div>';if(to===4)extra='<div class="note2">👑 おうかんには とき と うみ と そら を こえる ちからが ある…… そとの ちずの 🚪 ふしぎな とびらが ひらいた！</div>';
-      msg.innerHTML=`🎉 おめでとう！<br>カブーンは「<b>${STAGES[to].name}</b>」に せいちょうした！<div class="note2">✨ あたらしい わざ 4つ！<br>${mv}</div>${extra}`;
-      if(S.line===1){S.line=2;say(`おめでとう！ カブーンは ${STAGES[to].name}に せいちょうした！ あたらしい わざが 4つ！`)}
+      msg.innerHTML=`🎉 おめでとう！<br>カブーンは「<b>${STAGES[to].name}</b>」に せいちょうした！${nm.length?`<div class="note2">✨ あたらしい わざ ${nm.length}つ！<br>${mv}</div>`:""}${extra}${to===4&&nm.length<4?'<div class="note">👑 それぞれの ちからが 120 に なると、おうさまの わざを おぼえるよ</div>':""}`;
+      if(S.line===1){S.line=2;say(`おめでとう！ カブーンは ${STAGES[to].name}に せいちょうした！`+(nm.length?` あたらしい わざが ${nm.length}つ！`:""))}
       menu.className="menu one";const b=el("button","wide","▶ すすむ");b.onclick=()=>{clearChapter();save();render()};menu.append(b)}
     return;
   }
