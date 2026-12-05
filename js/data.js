@@ -74,7 +74,7 @@ const CHAPTERS=[
  {lv:30,bg:"day",  area:"grass", place:"くさむら の おく", title:"だい7わ　ガキーンと しょうぶ",         foe:{id:"gakeen",ico:"🐜",name:"ガキーン",hp:560,dmg:12,weak:"wise",guard:"str"},   why:"つちの なかに すむ ありは ひかりが にがて。おおきな あごは つのを はじく",            win:"ガキーン「つよいな……じゅえきを わけてやる」"},
  {lv:35,bg:"river",area:"river", place:"かわ の ほとり",   title:"だい8わ　かわの ぬし ケローン",         foe:{id:"keroon",ico:"🐸",name:"ケローン",hp:650,dmg:13,weak:"world",guard:"heart"}, why:"かえるの ながい したは はやく うごけば あたらない。みずの なかでは やさしい こえが とどかない",win:"ケローン「はやいなあ…… かわを わたって いいよ」"},
  {lv:40,bg:"night",area:"sky",   place:"よるの そら",      title:"だい9わ　よるの そらを こえて",         foe:{id:"hourin",ico:"🦉",name:"ホウリン",hp:750,dmg:14,weak:"heart",guard:"world"},why:"ふくろうは やさしい こえで ねむくなる。かぜは つばさで うけながす",win:"ホウリンは おどろいて とんでいった！"},
- {lv:45,bg:"sea",  area:"sea",   place:"うみ の おき",     title:"だい10わ　うみの ぬし タツノオトシゴン",foe:{id:"tatsunootoshigon",ico:"🐠",name:"タツノオトシゴン",hp:840,dmg:14,weak:"str",guard:"wise"},why:"しっぽで かいそうに つかまって いる。つので おせば はなれる！ うみの なかは ひかりが とどかない",win:"タツノオトシゴン「つよいなあ…… うみを とおって いいよ」"},
+ {lv:45,bg:"sea",  area:"sea",   place:"うみ の おき",     title:"だい10わ　うみの ぬし タツノオトシゴン",foe:{id:"tatsunootoshigon",ico:"🐠",name:"タツノオトシゴン",hp:840,dmg:14,weak:"str",guard:"wise"},why:"しっぽで かいそうに つかまって いる。つので おせば はなれる！ かいそうに かくれて ひかりが とどかない",win:"タツノオトシゴン「つよいなあ…… うみを とおって いいよ」"},
  {lv:50,bg:"forest",area:"forest",place:"もり の おく",    title:"さいしゅうわ　もりの おうさまへ",      foe:{id:"kugaan",ico:"🐉",name:"ちょうろう クガーン",hp:900,dmg:15,weak:"wise",guard:"str",shift:true},why:"★は ばつぐんの あとで となりに うごく",win:"クガーン「みごとじゃ…… この おうかんを さずけよう」",evolve:4}
 ];
 // そと のエリア（せいちゅう から）。順番どおりに ひらく：くさむら は最初から、あとは ひとつ前のエリアの ぬし を倒すと ひらく
@@ -94,14 +94,14 @@ const AREAS=[
 // 2026-12-05：ユーザーが 絵と 割りあてを 決めた（仮の クモーン・ワニーン・ワシーン・タコーン・クマーン は やめた）。id は 絵の ファイル名（img/chars/<id>.png）と 同じに してある。id は 変えない（S.dex / S.uraHp に のこるため）
 // つよさ：ふつうの エリアは その エリアの ぬし の HP ×1.2、こうげき +1（★連打で 6ターンほど）。キングの エリアは クガーン より 強く（Lv50 で ★連打 7〜8ターン）。にがて は ちから・ちえ・せかい・こころ に 2体ずつ
 const URA=[
- {id:"ura_grass_mogura",        area:"grass", ico:"🐭",name:"モグラーン",      hp:670, dmg:13,weak:"world",guard:"str",  why:"じめんの うえでは うごきが おそい。はやさで かきまわせ！ おおきな つめは つのを うけとめる",win:"モグラーン「めが まわった…… くさむらの ちかみちを おしえるよ」",fact:"つちの なかに ながい トンネルを ほる"},
- {id:"ura_river_oosanshouuo",   area:"river", ico:"🦎",name:"オオサンショーン",hp:780, dmg:14,weak:"wise", guard:"str",  why:"よるに うごく いきものは まぶしい ひかりが にがて。ぬるぬるの からだは つのが すべる",win:"オオサンショーン「まぶしい……！ まいった」",fact:"いわの かげで じっと えものを まつ"},
- {id:"ura_sky_hashibirokou",    area:"sky",   ico:"🐦",name:"ハシビロコーン",  hp:900, dmg:15,weak:"world",guard:"heart",why:"じっと して うごかない とり。はやく うごけば ついて これない。うたを きいても しらんぷり",win:"ハシビロコーンは しずかに おじぎを した",fact:"なんじかんも じっと うごかない とり"},
+ {id:"ura_grass_mogura",        area:"grass", ico:"🐭",name:"モグラーン",      hp:670, dmg:13,weak:"world",guard:"str",  why:"じめんの うえでは うごきが おそい。はやく うごいて めを まわそう！ おおきな つめは つのを うけとめる",win:"モグラーン「めが まわった…… くさむらの ちかみちを おしえるよ」",fact:"つちの なかに ながい トンネルを ほる"},
+ {id:"ura_river_oosanshouuo",   area:"river", ico:"🦎",name:"オオサンショーン",hp:780, dmg:14,weak:"wise", guard:"str",  why:"よるに うごく いきものは まぶしい ひかりが にがて。ぬるぬるの からだは つのが すべる",win:"オオサンショーン「まぶしい……！ まいった」",fact:"いわの かげで じっと さかなを まつ"},
+ {id:"ura_sky_hashibirokou",    area:"sky",   ico:"🐦",name:"ハシビロコーン",  hp:900, dmg:15,weak:"world",guard:"heart",why:"じっと して うごかない とり。はやく うごけば ついて これない。うたを きいても しらんぷり",win:"ハシビロコーンは しずかに おじぎを した",fact:"くつの ような おおきな くちばしの とり"},
  {id:"ura_sea_kujira",          area:"sea",   ico:"🐳",name:"クジラーン",      hp:1000,dmg:15,weak:"heart",guard:"str",  why:"くじらは うたが だいすき。うたで なかよく なろう。おおきな からだに つのは きかない",win:"クジラーン「よい うたじゃった…… うみの たからを あげよう」",fact:"うたを うたって なかまと はなす"},
- {id:"ura_forest_tanuki",       area:"forest",ico:"🦝",name:"タヌキーン",      hp:1100,dmg:16,weak:"str",  guard:"heart",why:"おどろくと ねた ふりを する。つので つんつん おこそう。おなかの たいこは うたを かきけす",win:"タヌキーン「ばれたか…… もりの きのみを あげるよ」",fact:"おどろくと ねた ふりを する"},
- {id:"ura_dino_tyranno",        area:"dino",  ico:"🦖",name:"ティラノン",      hp:1200,dmg:16,weak:"str",  guard:"world",why:"ては とても ちいさい。つので まっすぐ ぶつかれ！ おおきな からだは かぜでは うごかない",win:"ティラノン「がおー…… つよい つのだ。まいった」",fact:"おおきな あごと ちいさな てを もつ"},
- {id:"ura_deep_ryuuguunotsukai",area:"deep",  ico:"🐟",name:"リュウグーン",    hp:1300,dmg:16,weak:"wise", guard:"world",why:"くらい うみの さかなは まぶしい ひかりが にがて。うみの そこまで かぜは とどかない",win:"リュウグーン「まぶしい…… うみの そこへ かえるよ」",fact:"くらい うみの そこに すむ ながい さかな"},
- {id:"ura_space_hebitsukai",    area:"space", ico:"🐍",name:"ヘビツカイン",    hp:1400,dmg:17,weak:"heart",guard:"wise", why:"へびは やさしい うたで おとなしく なる。ほしの ひかりを あやつるので ひかりは きかない",win:"ヘビツカイン「みごとな うただ…… ほしぞらは きみの ものだ」",fact:"へびを もった ひとの かたちの せいざ"}
+ {id:"ura_forest_tanuki",       area:"forest",ico:"🦝",name:"タヌキーン",      hp:1100,dmg:16,weak:"str",  guard:"heart",why:"おどろくと ねた ふりを する。つので つんつん おこそう。おなかの たいこで うたが きこえない",win:"タヌキーン「ばれたか…… もりの きのみを あげるよ」",fact:"ふゆに なると けが ふわふわに なる"},
+ {id:"ura_dino_tyranno",        area:"dino",  ico:"🦖",name:"ティラノン",      hp:1200,dmg:16,weak:"str",  guard:"world",why:"うでが みじかくて つのを とめられない。まっすぐ ぶつかれ！ おおきな からだは かぜでは うごかない",win:"ティラノン「がおー…… つよい つのだ。まいった」",fact:"あごは おおきいのに うでは とても ちいさい"},
+ {id:"ura_deep_ryuuguunotsukai",area:"deep",  ico:"🐟",name:"リュウグーン",    hp:1300,dmg:16,weak:"wise", guard:"world",why:"くらい うみの さかなは まぶしい ひかりが にがて。ふかい うみまで かぜは とどかない",win:"リュウグーン「きれいな ひかりだ…… ふかい うみへ かえるよ」",fact:"ふかい うみに すむ とても ながい さかな"},
+ {id:"ura_space_hebitsukai",    area:"space", ico:"🐍",name:"ヘビツカイン",    hp:1400,dmg:17,weak:"heart",guard:"wise", why:"へびは やさしい うたで おとなしく なる。ほしの ひかりで できて いるから ひかりは きかない",win:"ヘビツカイン「みごとな うただ…… ほしぞらは きみの ものだ」",fact:"へびを もった ひとの かたちの せいざ"}
 ];
 function areaOf(id){return AREAS.find(a=>a.id===id)||null}
 function areaBossIdx(a){return CHAPTERS.findIndex(c=>c.area===a.id)}

@@ -269,7 +269,11 @@ S=FRESH();migrate();S.ch=11;S.str=S.wise=S.world=S.heart=98;S.foe={ch:11,id:"ura
 ok(S.foe===null&&S.uraHp.ura_space_hebitsukai===777,"キングの エリアの うらボス戦の 途中で 閉じても、きず を おぼえる");
 // 古い セーブ：仮の うらボス（ura_grass など）の 記録が 残っていても、あたらしい うらボス は 出る。たたかいかけ は きず だけ 残って 落ちない
 S=FRESH();migrate();S.ch=7;S.str=S.wise=S.world=S.heart=68;S.dex.ura_grass={d:"2026-11-01",n:1};S.uraHp.ura_river=300;S.foe={ch:7,id:"ura_grass",ura:"ura_grass",name:"クモーン",hp:250,max:670,dmg:13};migrate();
-ok(S.foe===null&&uraHere(AREAS[0])&&uraOfArea(AREAS[0]).id==="ura_grass_mogura"&&uraOf("ura_grass")===null,"仮の うらボス を たおした 古い セーブ でも、モグラーン は 出る");
+ok(S.foe===null&&S.uraHp.ura_grass===250&&S.uraHp.ura_river===300&&S.dex.ura_grass&&!S.dex.ura_grass_mogura&&S.uraHp.ura_grass_mogura===undefined&&uraHere(AREAS[0]),"仮の うらボス を たおした 古い セーブ：古い 記録は 残る だけで、モグラーン は きず なしで 出る");
+// その日の 地図に 仮の うらボス の スポットが 残っていても、地図を 描く ときに あたらしい うらボス に 入れかわる
+S.explore={area:"grass",d:ymd(),spots:[{k:"look",x:30,y:70,done:false,cover:"🌿"},{k:"ura",x:90,y:74,ico:"🕷️",id:"ura_grass",done:false}],pos:{x:8,y:88},n:0};syncBoss(AREAS[0]);
+{const us=S.explore.spots.filter(s=>s.k==="ura");ok(us.length===1&&us[0].id==="ura_grass_mogura"&&us[0].ico==="🐭"&&S.explore.spots.length===2,"古い スポット（ura_grass）は モグラーン に 入れかわる")}
+UI.instantWalk=true;S.view="battle";S.sub="map";S.explore.spots.push({k:"ura",x:90,y:74,ico:"🕷️",id:"ura_grass",done:false});arriveSpot(S.explore.spots.length-1);ok(S.foe===null&&S.sub==="map","知らない id の スポットを 押しても 落ちない（バトルは 始まらない）");S.explore=null;
 // 古い セーブ：サメーン と たたかっている途中 → あたらしい ぬし（タツノオトシゴン）と さいしょから
 S=FRESH();migrate();S.ch=9;S.str=S.wise=S.world=S.heart=88;S.foe={ch:9,id:"sameen",ico:"🦈",name:"サメーン",hp:400,max:840,dmg:14,weak:"str",guard:"wise",src:"story"};migrate();
 ok(S.foe===null&&S.ch===9&&bossHere(areaOf("sea"))&&mkFoe(9).name==="タツノオトシゴン","サメーン戦の 途中だった 古い セーブ：たたかいかけ は 捨て、タツノオトシゴン と さいしょから");

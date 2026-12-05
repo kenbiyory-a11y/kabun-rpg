@@ -6,6 +6,7 @@
  * 古いキャッシュは activate 時に消え、開いている画面には「さいよみこみ」ボタンが出る。
  * あとから 読む 写真・絵（img/zukan・img/photo・img/chars）は IMG_CACHE に 入れ、版が 上がっても 消さない
  * （2026-11-14：前は 版つきの キャッシュに 入れていたので、更新の たびに 見た 写真が 消え、オフラインで 絵文字に 戻っていた）。
+ * キャラの絵（img/chars）だけは、同じ 名前の まま 描き直す ことが あるので、版が 上がったら 取りなおす（2026-12-05。取れなければ 古い 絵を 出す）。
  */
 const VERSION = "2026-12-05-1";
 const CACHE = "kabun-app-" + VERSION;
@@ -13,6 +14,8 @@ const FONT_CACHE = "kabun-fonts";
 const IMG_CACHE = "kabun-img-v1"; // 写真・キャラの絵。版（VERSION）に つけない
 const IMG_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // これより 古い 画像は、見たときに 裏で 取りなおす（差し替えた 絵が 古いままに ならないように）
 const isLazyImg = (url) => /\/img\/(zukan|photo|chars)\//.test(url.pathname);
+const isCharImg = (url) => /\/img\/chars\//.test(url.pathname);
+const IMG_WAIT_MS = 3000; // キャラの絵を 取りなおす とき、古い 絵が あれば ここまで 待つ。まにあわなければ 古い 絵を 出す（取りなおしは 裏で 続ける）
 
 // GitHub Pages はサブパス（/リポジトリ名/）で配信されるので、すべて相対パスで書く
 const SHELL = [
@@ -159,12 +162,33 @@ self.addEventListener("fetch", (e) => {
   if (isLazyImg(url)) {
     e.respondWith((async () => {
       const cache = await caches.open(IMG_CACHE);
-      const hit = await cache.match(req, { ignoreSearch: true });
-      const store = (res) => { if (res && res.ok) cache.put(req, res.clone()).catch(() => {}); return res; };
+      // キャラの絵は キーに 版を つけて しまう（?kv=VERSION）。いまの 版の ぶんが あれば それを 返す。写真は いままで どおり 名前だけで さがす
+      const chr = isCharImg(url);
+      const plain = url.origin + url.pathname;
+      const key = chr ? new Request(plain + "?kv=" + encodeURIComponent(VERSION)) : req;
+      const hit = chr ? await cache.match(key) : await cache.match(req, { ignoreSearch: true });
+      const store = (res) => { if (res && res.ok) cache.put(key, res.clone()).catch(() => {}); return res; };
       if (hit) {
         const t = Date.parse((hit.headers && hit.headers.get("date")) || "");
         if (!(Date.now() - t < IMG_MAX_AGE)) e.waitUntil(fetch(new Request(req.url, { cache: "no-cache" })).then(store).catch(() => null));
         return hit;
+      }
+      if (chr) {
+        // いまの 版の ぶんが 無い：前の 版で しまった 絵（old）が あっても、まず ネットから 取りなおす。取れたら 古い ぶんを 消して 入れかえる。
+        // オフライン・おそい とき は old を 出す（絵が 絵文字に 戻らない）。old も 無ければ ふつうに 取りに いく
+        const old = await cache.match(req, { ignoreSearch: true });
+        const swap = async (res) => {
+          if (res && res.ok) {
+            try { await cache.delete(new Request(plain), { ignoreSearch: true }); } catch (err) {}
+            try { await cache.put(key, res.clone()); } catch (err) {}
+          }
+          return res;
+        };
+        const net = fetch(new Request(req.url, { cache: "no-cache" })).then(swap).catch(() => null);
+        if (!old) { const res = await net; return res || Response.error(); }
+        e.waitUntil(net);
+        const fresh = await Promise.race([net, new Promise((done) => setTimeout(() => done(null), IMG_WAIT_MS))]);
+        return fresh && fresh.ok ? fresh : old;
       }
       try { return store(await fetch(req)); } catch (err) { return Response.error(); }
     })());
