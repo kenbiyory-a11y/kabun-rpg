@@ -41,3 +41,5 @@
 追加（2026-10-28）：`keroon.png` ケローン（かわの ぬし、かえる。絵文字 🐸）、`sameen.png` サメーン（うみの ぬし、さめ。絵文字 🦈）。条件は他のキャラと同じ（512px の透過 PNG）。
 
 追加（2026-11-17）：うらボスの 絵 `ura_<エリア>_<いきもの>.png`（例：`ura_grass_batta.png` バッターン、`ura_space_dosei.png` ドセーン）。エリアは grass / forest / river / sky / sea / space / deep / dino。110まい あり（2026-11-18。うちゅう は 星座に 入れかえた）、なまえ の 一覧は `KABUN_HANDOFF.md` の「2026-11-17」「2026-11-18」の 節。まだ ゲームには つないでいない（`CHARS` に 無い 名前なので 表示されない）。あたらしい 絵は、どんな 名前で 置いても よい（あとで この 形の 名前に 直して、512px・256色に 軽くする）。もとの 大きい 絵は `_originals/chars/`（公開しない フォルダ）に 残す。
+
+追加（2026-12-05）：ぬし と うらボス の 絵が そろった。ぬし は `gakeen.png`（ガキーン）・`keroon.png`（ケローン）・`hourin.png`（ホウリン。描き直した 絵）・`tatsunootoshigon.png`（タツノオトシゴン。うみ の ぬし。サメーン は やめたので `sameen.png` は 不要）・`kugaan.png`（クガーン。描き直した 絵）。うらボス は エリアに 1体で、`ura_grass_mogura`・`ura_river_oosanshouuo`・`ura_sky_hashibirokou`・`ura_sea_kujira`・`ura_forest_tanuki`・`ura_dino_tyranno`・`ura_deep_ryuuguunotsukai`・`ura_space_hebitsukai` の 8まい（`js/data.js` の `URA` と `CHAR_FILES` に ある もの）。ほかの `ura_*` 101まいは まだ ゲームに 出ない。

@@ -28,7 +28,7 @@
 window.addEventListener("DOMContentLoaded",()=>{
   // この ページは localStorage を ぜんぶ 消して テストする。公開サイト（GitHub Pages）で 開くと その端末の セーブ・暗証番号が 消えるので、手元の サーバーでだけ 動かす
   if(!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)){document.title="LOCAL ONLY";document.body.insertAdjacentHTML("afterbegin","<p style=\"padding:16px;font-size:1.1rem\">この ページは 開発用の テストです。手元の サーバー（localhost）でだけ 動きます。ここでは セーブデータを 守るため 止めました。</p>");return}
-  const q=new URLSearchParams(location.search).get("s")||"egg";
+  let q=new URLSearchParams(location.search).get("s")||"egg";const hit=q.endsWith(":hit");if(hit)q=q.slice(0,-4); // 〜:hit＝バトルの 画面で ★の わざを 1回 うった ところ（にがて の わけ の 文が おさまるか 見る）
   IMG_BASE="../img/";
   const _rich=rich;rich=s=>_rich(s).replace(/src="\.\/img\//g,'src="../img/'); // dev/ から見た画像の場所に直す
   spriteHtml=(id,fallback)=>{const emoji=fallback!=null?fallback:(CHARS[id]||"");return id&&CHAR_OK[id]?`<img class="spimg" src="../img/chars/${id}.png" alt="">`:emoji}; // dev/ から見た画像の場所に直す
@@ -48,7 +48,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     else if(q.startsWith("fled:")){S.items.net=+parts[1];UI.fled={i:0,z:zid,why:parts[2]};S.sub="fled"} // fled:<みつの数>:<flee|lose>:<zid>
     else if(q.startsWith("mg:")){UI.enc={i:0,z:zid,over:false,game:parts[1]};S.sub="mg"}
     else if(q.startsWith("caught:")){if(zById(zid))S.dex[zid]={d:ymd(),n:1};UI.caught=zid;S.sub="caught"}
-    else if(q==="dex"||q.startsWith("dexz:")){zukanOf(a).slice(0,9).forEach(z=>S.dex[z.id]={d:ymd(),n:1});zukanOf(a).slice(9,13).forEach(z=>S.seen[z.id]=true);S.dex.ura_grass={d:ymd(),n:1};S.view="diary";S.sub="dex";if(q.startsWith("dexz:"))UI.dexId=zid}
+    else if(q==="dex"||q.startsWith("dexz:")){zukanOf(a).slice(0,9).forEach(z=>S.dex[z.id]={d:ymd(),n:1});zukanOf(a).slice(9,13).forEach(z=>S.seen[z.id]=true);S.dex.ura_grass_mogura={d:ymd(),n:1};S.view="diary";S.sub="dex";if(q.startsWith("dexz:"))UI.dexId=zid}
   }
   else if(q==="exit"){setLv(6,58);S.view="battle";S.sub="exit";S.line=2;delete S.flags.outIntro}
   else if(q==="trial"){setLv(6,58);S.view="battle";delete S.flags.outIntro;S.foe=Object.assign(mkFoe(10),{ch:6,trial:true,turn:0,shift:false});S.hp=maxHp();S.sub="fight";S.msg="ちょうろう クガーンの しけん！"}
@@ -56,9 +56,11 @@ window.addEventListener("DOMContentLoaded",()=>{
   else if(q==="kanban2"){setLv(11,130);S.view="battle";S.sub="menu";S.flags.outIntro=true;UI.world2=true}
   else if(q.startsWith("map:")){const a=areaOf(q.slice(4));const chOf={grass:6,river:7,sky:8,sea:9,forest:10,dino:11,deep:11,space:11}[a.id];setLv(chOf,[58,68,78,88,98,130,130,130][AREAS.indexOf(a)]);
     S.explore={area:a.id,d:ymd(),spots:genSpots(a),pos:{x:8,y:a.ground[1]-2},n:0};S.daily.explore=a.id;S.view="battle";S.sub="map";S.flags.outIntro=true}
+  else if(q.startsWith("ura:")){const a=areaOf(q.slice(4));const chOf={grass:7,river:8,sky:9,sea:10,forest:11,dino:11,deep:11,space:11}[a.id];setLv(chOf,[68,78,88,98,98,130,130,130][AREAS.indexOf(a)]);S.flags.outIntro=true; // ura:<エリア>：その エリアの うらボス と バトル
+    S.explore={area:a.id,d:ymd(),spots:genSpots(a),pos:{x:8,y:a.ground[1]-2},n:0};S.daily.explore=a.id;S.view="battle";S.sub="map";startUra(uraOfArea(a).id)}
   else if(/^ch\d+$/.test(q)){const n=+q.slice(2);setLv(n-1,[0,8,14,24,30,36,40,58,68,78,88,98][n]||8);S.view="battle";S.sub="menu";S.foe=mkFoe(n-1);S.hp=maxHp();S.flags.outIntro=true;if(stageIdx()>=3)S.sub="fight"}
   const im=CHAR_FILES.map(id=>new Promise(r=>{const i=new Image();i.onload=()=>{CHAR_OK[id]=true;r()};i.onerror=()=>r();i.src="../img/chars/"+id+".png"}));
-  Promise.all(im).then(()=>{render();if(typer)typeFinish();document.title="READY "+q});
+  Promise.all(im).then(()=>{if(hit&&S.foe&&S.sub==="fight"&&S.foe.weak)attack(S.foe.weak);render();if(typer)typeFinish();document.title="READY "+q});
 });
 </script>
 </body></html>

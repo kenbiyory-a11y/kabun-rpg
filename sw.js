@@ -7,7 +7,7 @@
  * あとから 読む 写真・絵（img/zukan・img/photo・img/chars）は IMG_CACHE に 入れ、版が 上がっても 消さない
  * （2026-11-14：前は 版つきの キャッシュに 入れていたので、更新の たびに 見た 写真が 消え、オフラインで 絵文字に 戻っていた）。
  */
-const VERSION = "2026-11-16-1";
+const VERSION = "2026-12-05-1";
 const CACHE = "kabun-app-" + VERSION;
 const FONT_CACHE = "kabun-fonts";
 const IMG_CACHE = "kabun-img-v1"; // 写真・キャラの絵。版（VERSION）に つけない

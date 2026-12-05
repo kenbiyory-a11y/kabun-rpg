@@ -6,7 +6,7 @@
 //   いきもの の スポットは 半分（FLEE_RATE）が「にげていった」。のこりは かげ が出て ミニゲーム（minigame.js、画面いっぱい）。かつと つかまえて しゃしんと せつめい、ずかんへ。
 //   にげられたとき（スポットで にげた／ミニゲームに まけた）は 🍯 みつ（S.items.net。とっくん で もらえる）を 1こ つかうと もどってきて もういちど ちょうせん できる（S.sub="fled"）。
 //   つかまえるのに みつ は いらない。にげた スポットは spots[i].gone に しるし（みつ を つかうまで にげた まま）。ぜんぶ つかまえた エリアは 🏅 コンプリート。
-// うらボス：その エリアの ぬし を たおしたあと、地図の 右はしに でる（data.js の URA）。バトルして かつと ずかんの「ぬし」に のる。1かい きり。
+// うらボス：エリアに 1体（data.js の URA）。ふつうの エリアは ぬし を たおしたあと、キングの エリアは いけるように なったら、地図の 右はしに でる。バトルして かつと ずかんの「ぬし」に のる。1かい きり。
 // 歩く演出は CSS transition。UI.instantWalk=true なら 即到着・ミニゲームの結果も すぐ反映（テスト用）。
 
 const AREA_COVER={grass:"🌿",river:"🪨",sky:"☁️",sea:"🌊",forest:"🍂",dino:"🌴",deep:"🐚",space:"🔭"};
@@ -21,8 +21,8 @@ function zSilHtml(z){return z.cut?`<img class="zsil" src="${IMG_BASE}zukan/${z.i
 function zFail(im,cls){try{im.replaceWith(el("span",cls,im.dataset.fb||"❓"))}catch(e){}}
 function uraOf(id){return (typeof URA==="undefined"?[]:URA).find(u=>u.id===id)||null}
 function uraOfArea(a){return (typeof URA==="undefined"?[]:URA).find(u=>u.area===a.id)||null}
-// うらボス が いま この エリアに いるか：ぬし を たおしていて、まだ うらボス に かっていない
-function uraHere(a){const u=uraOfArea(a);return !!(u&&!a.king&&S.ch>areaBossIdx(a)&&!S.dex[u.id])}
+// うらボス が いま この エリアに いるか：まだ かっていなくて、ふつうの エリアは ぬし を たおしたあと。キングの エリア（ぬし が いない）は いけるように なったら
+function uraHere(a){const u=uraOfArea(a);if(!u||S.dex[u.id])return false;return a.king?areaOpen(a):S.ch>areaBossIdx(a)}
 
 function genSpots(a){
   // まだ つかまえていない いきもの から、かさならないように えらぶ（✨レアは でにくい）
@@ -249,13 +249,14 @@ function renderDex(msg,menu){
       else c=el("span","dz","❓");
       grid.append(c)});
     msg.append(grid)}
-  // ぬし：エリアの ぬし（たおすと のる）と うらボス（かつと のる）
+  // ぬし：エリアの ぬし（たおすと のる）と うらボス（かつと のる）。キングの エリアは ぬし が いないので うらボス だけ（さいごに ならべる）
   const BA=AREAS.filter(a=>!a.king);const bossN=BA.filter(a=>S.ch>areaBossIdx(a)).length+(typeof URA==="undefined"?0:URA.filter(u=>S.dex[u.id]).length);
   msg.append(el("div","dexa",`👑 ぬし　${bossN} / ${BA.length+(typeof URA==="undefined"?0:URA.length)}`));
   const bg=el("div","dexgrid boss");
   BA.forEach(a=>{const c=CHAPTERS[areaBossIdx(a)];const beat=S.ch>areaBossIdx(a);const u=uraOfArea(a);
     const x=beat?el("button","dz on",spriteHtml(c.foe.id,c.foe.ico)):el("span","dz","❓");if(beat)x.onclick=()=>{say(c.foe.name);sfx("tap")};bg.append(x);
     if(u){const y=S.dex[u.id]?el("button","dz on gold",spriteHtml(u.id,u.ico)):el("span","dz",beat?"❗":"❓");if(S.dex[u.id])y.onclick=()=>{say(u.name);sfx("tap")};bg.append(y)}});
+  AREAS.filter(a=>a.king).forEach(a=>{const u=uraOfArea(a);if(!u)return;const y=S.dex[u.id]?el("button","dz on gold",spriteHtml(u.id,u.ico)):el("span","dz",areaOpen(a)?"❗":"❓");if(S.dex[u.id])y.onclick=()=>{say(u.name);sfx("tap")};bg.append(y)});
   msg.append(bg);
   if(!got.length)msg.append(el("div","note",stageIdx()>=3?"そとを たんけんして、かげを みつけたら ミニゲームで つかまえよう":"せいちゅうに なったら そとで いきものを さがせるよ"));
   menu.className="menu one";const b=el("button","wide","もどる");b.onclick=()=>{S.sub="menu";save();render()};menu.append(b);

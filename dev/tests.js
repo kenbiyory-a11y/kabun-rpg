@@ -102,25 +102,25 @@ voiceSet("");VOICE.list=[];VOICE.ja=false;
 console.log("== 4e2. キャラの絵 の 一覧（CHAR_FILES） ==");
 __imgs.length=0;preloadChars();
 ok(CHAR_FILES.length>0&&CHAR_FILES.every(id=>id in CHARS)&&__imgs.length===CHAR_FILES.length&&CHAR_FILES.every(id=>__imgs.includes(`./img/chars/${id}.png`)),"起動時に 読みに行くのは 絵が ある id（CHAR_FILES）だけ: "+__imgs.length);
-ok(!__imgs.some(s=>/shell|keroon|sameen|ura_|papa|mama|kid/.test(s)),"絵が 無い キャラ（から・ケローン・うらボス・かぞく など）は 探しに行かない");
-ok(spriteHtml("keroon")==="🐸"&&spriteHtml("kabun_egg")==="🥚","読めるまでは 絵文字で 出る");CHAR_OK.kabun_egg=true;ok(spriteHtml("kabun_egg").includes("img/chars/kabun_egg.png"),"読めたら 絵で 出る");CHAR_OK.kabun_egg=false;
+ok(!__imgs.some(s=>/shell|fly|soil|wind|dirt|skin|sameen|papa|mama|kid/.test(s)),"絵が 無い キャラ（から・コバエ・かぞく など）は 探しに行かない");
+ok(spriteHtml("keroon")==="🐸"&&spriteHtml("kabun_egg")==="🥚"&&spriteHtml("ura_sea_kujira","🐳")==="🐳","読めるまでは 絵文字で 出る");CHAR_OK.kabun_egg=true;ok(spriteHtml("kabun_egg").includes("img/chars/kabun_egg.png"),"読めたら 絵で 出る");CHAR_OK.kabun_egg=false;
 
 console.log("== 4f. そと（エリア・ぬし・たんけん） ==");
-ok(CHAPTERS.length===11&&CHAPTERS[7].foe.name==="ケローン"&&CHAPTERS[7].lv===35&&CHAPTERS[9].foe.name==="サメーン"&&CHAPTERS[9].lv===45&&CHAPTERS[10].evolve===4,"11章：Lv35 ケローン、Lv45 サメーン、最終話は クガーン");
+ok(CHAPTERS.length===11&&CHAPTERS[7].foe.name==="ケローン"&&CHAPTERS[7].lv===35&&CHAPTERS[9].foe.name==="タツノオトシゴン"&&CHAPTERS[9].foe.id==="tatsunootoshigon"&&CHAPTERS[9].lv===45&&CHAPTERS[10].evolve===4,"11章：Lv35 ケローン、Lv45 タツノオトシゴン（2026-12-05 に サメーン から 交代）、最終話は クガーン");
 ok(AREAS.filter(a=>!a.king).map(a=>a.id).join(",")==="grass,river,sky,sea,forest"&&AREAS.filter(a=>!a.king).every(a=>areaBossIdx(a)>=6)&&AREAS.filter(a=>a.king).map(a=>a.id).join(",")==="dino,deep,space","5エリアに ぬし が1体ずつ。キングの 3エリア（きょうりゅう・しんかい・うちゅう）");
 S=FRESH();migrate();S.ch=6;S.str=S.wise=S.world=S.heart=58;
 ok(stageIdx()===3&&areaOpen(AREAS[0])&&!areaOpen(AREAS[1])&&bossHere(AREAS[0])&&!bossHere(AREAS[1]),"せいちゅう Lv30：くさむら だけ ひらき、ガキーン が出ている");
 S.ch=7;ok(areaOpen(AREAS[1])&&!areaOpen(AREAS[2])&&!bossHere(AREAS[1]),"ガキーンを倒すと かわ が ひらく（ケローンは Lv35 まで出ない）");
 S.str=S.wise=S.world=S.heart=68;ok(level()===35&&bossHere(AREAS[1])&&!bossHere(AREAS[0]),"Lv35 で かわ に ケローン");
-S.ch=10;ok(stageIdx()===3&&AREAS.filter(a=>a.king).every(a=>!areaOpen(a)),"キング に なるまで ふしぎな せかい は ひらかない");
-S.ch=11;ok(stageIdx()===4&&AREAS.every(areaOpen)&&chapterReady()===null&&AREAS.filter(a=>a.king).every(a=>!bossHere(a)&&!uraHere(a)),"全部倒すと キングで どこでも ひらく（ふしぎな せかい も。ぬし は いない）");
+S.ch=10;ok(stageIdx()===3&&AREAS.filter(a=>a.king).every(a=>!areaOpen(a)&&!uraHere(a)),"キング に なるまで ふしぎな せかい は ひらかない（うらボス も いない）");
+S.ch=11;ok(stageIdx()===4&&AREAS.every(areaOpen)&&chapterReady()===null&&AREAS.filter(a=>a.king).every(a=>!bossHere(a)&&uraHere(a)),"全部倒すと キングで どこでも ひらく（ふしぎな せかい も。ぬし は いないが、うらボス が いる）");
 {const sp=genSpots(areaOf("dino"));ok(sp.filter(s=>s.k==="creature").length===3&&sp.every(s=>s.y>=64&&s.y<=90)&&sp.filter(s=>s.z).every(s=>s.z.startsWith("dino_")),"きょうりゅうじだい の スポット")}
 S.ch=1;ok(!areaOpen(AREAS[0]),"ようちゅう は そとに 出られない");
-// ケローン／サメーン の強さ：★連打 5ターン、ふつう 8ターン、反撃は 8ターン以上もつ
+// ケローン／タツノオトシゴン（もとは サメーン。強さは 同じ）の強さ：★連打 5ターン、ふつう 8ターン、反撃は 8ターン以上もつ
 S.ch=7;S.str=S.wise=S.world=S.heart=68;{const f=mkFoe(7);const st=Math.floor(power("world")*multOf("world",f)),nm=Math.floor(power("str")*multOf("str",f)),gd=Math.floor(power("heart")*multOf("heart",f));
  ok(Math.ceil(f.max/st)===5&&Math.ceil(f.max/nm)===8&&gd<nm&&Math.ceil(maxHp()/f.dmg)>=8,`ケローン HP${f.max}：★${Math.ceil(f.max/st)}ターン、ふつう${Math.ceil(f.max/nm)}ターン、🛡️こころ、反撃 ${Math.ceil(maxHp()/f.dmg)}ターン`)}
 S.ch=9;S.str=S.wise=S.world=S.heart=88;{const f=mkFoe(9);const st=Math.floor(power("str")*multOf("str",f)),nm=Math.floor(power("world")*multOf("world",f));
- ok(level()===45&&Math.ceil(f.max/st)===5&&Math.ceil(f.max/nm)===8&&f.guard==="wise"&&Math.ceil(maxHp()/f.dmg)>=8,`サメーン HP${f.max}：★${Math.ceil(f.max/st)}ターン、ふつう${Math.ceil(f.max/nm)}ターン、🛡️ちえ`)}
+ ok(level()===45&&Math.ceil(f.max/st)===5&&Math.ceil(f.max/nm)===8&&f.guard==="wise"&&Math.ceil(maxHp()/f.dmg)>=8,`タツノオトシゴン HP${f.max}：★${Math.ceil(f.max/st)}ターン、ふつう${Math.ceil(f.max/nm)}ターン、🛡️ちえ`)}
 // 旧セーブの章番号：7以下はそのまま、8（ホウリンまで）→9、9（全部）→11
 for(const [from,to] of [[0,0],[6,6],[7,7],[8,9],[9,11]]){S=FRESH();S.ch=from;S.str=S.wise=S.world=S.heart=98;if(from>=7)S.foe={ch:from,hp:10,max:100};delete S.flags.ch11;migrate();ok(S.ch===to&&(from<7||S.foe===null||S.foe.ch===to),`章番号の移行 ${from} → ${S.ch}`+(from>=7?`（foe ${S.foe?S.foe.ch:"なし"}）`:""))}
 S=FRESH();S.ch=8;migrate();migrate();ok(S.ch===9,"移行は一度だけ");
@@ -139,7 +139,7 @@ for(let r=0;r<30;r++){const sp=genSpots(AREAS[0]);const cs=sp.filter(s=>s.k==="c
  zukanOf(AREAS[0]).forEach(z=>S.dex[z.id]={d:ymd(),n:1});const sp2=genSpots(AREAS[0]);ok(!sp2.some(s=>s.k==="creature")&&sp2.some(s=>s.k==="net"),"ぜんぶ つかまえたら いきもの は 出ない（あみ と ながめる だけ）");S.dex={}}
 S.explore={area:"grass",d:ymd(),spots:genSpots(AREAS[0]),pos:{x:8,y:88},n:0};syncBoss(AREAS[0]);
 ok(S.explore.spots.some(s=>s.k==="boss"&&s.id==="gakeen")&&!S.explore.spots.some(s=>s.k==="ura"),"ぬし が出ていれば 右はしに ぬし（うらボス は まだ）");
-S.ch=7;syncBoss(AREAS[0]);ok(!S.explore.spots.some(s=>s.k==="boss")&&S.explore.spots.filter(s=>s.k==="ura").length===1&&S.explore.spots.find(s=>s.k==="ura").id==="ura_grass","ぬし を たおすと うらボス が出る");
+S.ch=7;syncBoss(AREAS[0]);ok(!S.explore.spots.some(s=>s.k==="boss")&&S.explore.spots.filter(s=>s.k==="ura").length===1&&S.explore.spots.find(s=>s.k==="ura").id==="ura_grass_mogura","ぬし を たおすと うらボス が出る");
 syncBoss(AREAS[0]);ok(S.explore.spots.filter(s=>s.k==="ura").length===1,"うらボス は 1つだけ（そろえ直しても増えない）");
 // かげ → ミニゲーム → つかまえる
 UI.instantWalk=true;S.view="battle";S.sub="map";S.items.net=2;
@@ -170,18 +170,18 @@ UI.instantWalk=true;S.view="battle";S.sub="map";S.items.net=2;
 {S.view="battle";S.sub="map";S.ch=7;S.str=S.wise=S.world=S.heart=68;S.foe=Object.assign(mkFoe(7),{hp:123});syncBoss(AREAS[0]);
  ok(bossHere(AREAS[1])&&uraHere(AREAS[0])&&!uraHere(AREAS[1]),"かわ に ケローン、くさむら に うらボス");
  const iu=S.explore.spots.findIndex(s=>s.k==="ura");arriveSpot(iu);
- ok(S.sub==="fight"&&S.foe.ura==="ura_grass"&&S.foe.name==="クモーン"&&S.foe.ch===S.ch&&S.foeKeep&&S.foeKeep.id==="keroon"&&S.foeKeep.hp===123,"うらボス と バトル。ケローン との たたかいかけ は とっておく");
- const u=uraOf("ura_grass");const st=Math.floor(power(u.weak)*multOf(u.weak,S.foe)),nm=Math.floor(power("wise")*multOf("wise",S.foe));
- ok(u.hp>CHAPTERS[6].foe.hp&&Math.ceil(u.hp/st)<=6&&Math.ceil(u.hp/nm)>=7&&multOf(u.guard,S.foe)===0.5&&Math.ceil(maxHp()/u.dmg)>=8,`クモーン HP${u.hp}：★${Math.ceil(u.hp/st)}ターン、ふつう${Math.ceil(u.hp/nm)}ターン、反撃 ${Math.ceil(maxHp()/u.dmg)}ターン`);
- S.foe.hp=300;uraLeave();ok(S.uraHp.ura_grass===300&&S.foe&&S.foe.id==="keroon"&&S.foe.hp===123&&S.foeKeep===null,"はなれると うらボス の きず を おぼえ、ケローン が もどる");
- S.sub="map";arriveSpot(iu);ok(S.foe.ura==="ura_grass"&&S.foe.hp===300,"もういちど いくと きず は そのまま");
- S.foe.hp=0;uraWin();ok(S.dex.ura_grass&&S.sub==="caught"&&UI.caught==="ura_grass"&&S.foe&&S.foe.id==="keroon"&&S.uraHp.ura_grass===undefined&&!uraHere(AREAS[0]),"かつと ずかんの ぬし に のり、もう 出ない。ケローン は のこる");
+ ok(S.sub==="fight"&&S.foe.ura==="ura_grass_mogura"&&S.foe.name==="モグラーン"&&S.foe.ch===S.ch&&S.foeKeep&&S.foeKeep.id==="keroon"&&S.foeKeep.hp===123,"うらボス と バトル。ケローン との たたかいかけ は とっておく");
+ const u=uraOf("ura_grass_mogura");const st=Math.floor(power(u.weak)*multOf(u.weak,S.foe)),nm=Math.floor(power("wise")*multOf("wise",S.foe));
+ ok(u.hp>CHAPTERS[6].foe.hp&&Math.ceil(u.hp/st)<=6&&Math.ceil(u.hp/nm)>=7&&multOf(u.guard,S.foe)===0.5&&Math.ceil(maxHp()/u.dmg)>=8,`モグラーン HP${u.hp}：★${Math.ceil(u.hp/st)}ターン、ふつう${Math.ceil(u.hp/nm)}ターン、反撃 ${Math.ceil(maxHp()/u.dmg)}ターン`);
+ S.foe.hp=300;uraLeave();ok(S.uraHp.ura_grass_mogura===300&&S.foe&&S.foe.id==="keroon"&&S.foe.hp===123&&S.foeKeep===null,"はなれると うらボス の きず を おぼえ、ケローン が もどる");
+ S.sub="map";arriveSpot(iu);ok(S.foe.ura==="ura_grass_mogura"&&S.foe.hp===300,"もういちど いくと きず は そのまま");
+ S.foe.hp=0;uraWin();ok(S.dex.ura_grass_mogura&&S.sub==="caught"&&UI.caught==="ura_grass_mogura"&&S.foe&&S.foe.id==="keroon"&&S.uraHp.ura_grass_mogura===undefined&&!uraHere(AREAS[0]),"かつと ずかんの ぬし に のり、もう 出ない。ケローン は のこる");
  syncBoss(AREAS[0]);ok(!S.explore.spots.some(s=>s.k==="ura"),"かったあとは 地図から 消える");
- ok(URA.length===5&&AREAS.filter(a=>!a.king).every(a=>uraOfArea(a)&&uraOfArea(a).weak!==uraOfArea(a).guard&&CHARS[uraOfArea(a).id]),"うらボス は 5エリアに 1体ずつ（★ と 🛡️ は 別）")}
+ ok(URA.length===8&&AREAS.every(a=>uraOfArea(a)&&uraOfArea(a).weak!==uraOfArea(a).guard&&CHARS[uraOfArea(a).id]&&CHAR_FILES.includes(uraOfArea(a).id))&&new Set(URA.map(u=>u.id)).size===8,"うらボス は 8エリアに 1体ずつ（★ と 🛡️ は 別。どれも 絵つき）")}
 // 読み込みなおし：うらボス と たたかっている途中
-S=FRESH();migrate();S.ch=7;S.str=S.wise=S.world=S.heart=68;S.foeKeep=Object.assign(mkFoe(7),{hp:99});S.foe={ch:7,id:"ura_grass",ura:"ura_grass",name:"クモーン",hp:250,max:670,dmg:13};migrate();
-ok(S.foe&&S.foe.id==="keroon"&&S.foe.hp===99&&S.uraHp.ura_grass===250&&S.foeKeep===null,"うらボス戦の途中で閉じても、きず を おぼえて ケローン戦 に もどる");
-S=FRESH();migrate();S.ch=7;S.foe={ch:7,id:"ura_grass",ura:"ura_grass",name:"クモーン",hp:0,max:670,dmg:13};migrate();ok(S.dex.ura_grass&&S.foe===null,"たおした直後に閉じても ずかん に のる");
+S=FRESH();migrate();S.ch=7;S.str=S.wise=S.world=S.heart=68;S.foeKeep=Object.assign(mkFoe(7),{hp:99});S.foe={ch:7,id:"ura_grass_mogura",ura:"ura_grass_mogura",name:"モグラーン",hp:250,max:670,dmg:13};migrate();
+ok(S.foe&&S.foe.id==="keroon"&&S.foe.hp===99&&S.uraHp.ura_grass_mogura===250&&S.foeKeep===null,"うらボス戦の途中で閉じても、きず を おぼえて ケローン戦 に もどる");
+S=FRESH();migrate();S.ch=7;S.foe={ch:7,id:"ura_grass_mogura",ura:"ura_grass_mogura",name:"モグラーン",hp:0,max:670,dmg:13};migrate();ok(S.dex.ura_grass_mogura&&S.foe===null,"たおした直後に閉じても ずかん に のる");
 S=FRESH();migrate();dayRoll();S.explore={area:"grass",d:ymd(),spots:[],pos:{x:8,y:88},n:0};
 S.daily.explore="grass";S.daily.d="2000-01-01";S.explore.d="2000-01-01";dayRoll();ok(S.daily.explore===null&&S.explore===null,"日付が変わると たんけん は消える（翌日また 1回）");
 // クガーンの しけん：ダメージは 1、5ターン目に ふきとばされる
@@ -240,6 +240,40 @@ S=FRESH();migrate();dayRoll();S.lv.eng=3;{let repeats=0,total=0,prev=new Set();c
 // スポットは 右はし（ぬし・うらボス の 場所 x=90）に かからず、となりどうしも はなれる
 S=FRESH();migrate();dayRoll();{let maxX=0,minGap=99;for(let k=0;k<300;k++){const xs=genSpots(AREAS[k%AREAS.length]).map(s=>s.x).sort((a,b)=>a-b);maxX=Math.max(maxX,xs[xs.length-1]);for(let i=1;i<xs.length;i++)minGap=Math.min(minGap,xs[i]-xs[i-1])}
  ok(maxX<=76&&minGap>=7,"スポットの x は 76 まで、となりとは 7 以上: max="+maxX+" gap="+minGap)}
+
+console.log("== 7. 2026-12-05：ボスの 割りあて（ぬし の 交代・うらボス 8体・キングの エリア） ==");
+// うらボス の データ：なまえ・文は かな だけ（漢字なし）、HP は エリアの 順に 上がる、にがて は 4つの ちから に 2体ずつ
+{const order=["grass","river","sky","sea","forest","dino","deep","space"];const us=order.map(id=>uraOfArea(areaOf(id)));
+ ok(us.every(Boolean)&&us.map(u=>u.name).join("・")==="モグラーン・オオサンショーン・ハシビロコーン・クジラーン・タヌキーン・ティラノン・リュウグーン・ヘビツカイン","うらボス の 割りあて（ユーザーの 指定どおり）");
+ ok(us.every(u=>!/[一-龥]/.test(u.name+u.why+u.win+u.fact)&&u.why&&u.win&&u.fact&&/ン$/.test(u.name))&&!/[一-龥]/.test(CHAPTERS[9].title+CHAPTERS[9].why+CHAPTERS[9].win),"うらボス と タツノオトシゴン の 文に 漢字は 無い");
+ ok(us.every((u,i)=>i===0||u.hp>us[i-1].hp)&&us.every(u=>u.dmg>=13&&u.dmg<=17),"うらボス の HP は エリアの 順に 上がる（670 → 1400）");
+ ok(STATS.every(k=>us.filter(u=>u.weak===k).length===2),"にがて は 4つの ちから に 2体ずつ");
+ ok(us.slice(0,5).every((u,i)=>{const b=CHAPTERS[areaBossIdx(areaOf(order[i]))].foe;return u.hp>b.hp&&u.hp<=Math.round(b.hp*1.25)&&u.dmg===b.dmg+1}),"ふつうの エリアの うらボス は ぬし の HP ×1.2、こうげき +1 の まま")}
+// ぬし の 絵：5体とも 絵が ある（うみ は タツノオトシゴン）
+ok(AREAS.filter(a=>!a.king).every(a=>{const f=CHAPTERS[areaBossIdx(a)].foe;return CHAR_FILES.includes(f.id)&&(f.id in CHARS)})&&!("sameen" in CHARS)&&!CHAR_FILES.includes("sameen"),"ぬし 5体は どれも 絵つき（サメーン は いない）");
+// キングの エリア：ぬし が いないので、いけるように なったら うらボス が 右はしに 出る。かつと 出なくなる
+S=FRESH();migrate();dayRoll();S.ch=11;S.str=S.wise=S.world=S.heart=98;UI.instantWalk=true;S.view="battle";S.sub="map";
+{const a=areaOf("dino");S.explore={area:"dino",d:ymd(),spots:genSpots(a),pos:{x:8,y:88},n:0};S.daily.explore="dino";syncBoss(a);
+ const us=S.explore.spots.filter(s=>s.k==="ura");ok(stageIdx()===4&&us.length===1&&us[0].id==="ura_dino_tyranno"&&us[0].x===90&&!S.explore.spots.some(s=>s.k==="boss")&&areaState(a).ura===true,"きょうりゅうじだい：右はしに ティラノン（ぬし は いない）");
+ const iu=S.explore.spots.findIndex(s=>s.k==="ura");arriveSpot(iu);ok(S.sub==="fight"&&S.foe&&S.foe.ura==="ura_dino_tyranno"&&S.foe.name==="ティラノン"&&S.foe.ch===11&&S.foe.max===1200&&S.foeKeep===null,"ティラノン と バトル（章を ぜんぶ 終えた あと でも たたかえる）");
+ const u=uraOf("ura_dino_tyranno");const st=Math.floor(power(u.weak)*multOf(u.weak,S.foe)),nm=Math.floor(power("wise")*multOf("wise",S.foe));
+ ok(Math.ceil(u.hp/st)>=6&&Math.ceil(u.hp/st)<=8&&Math.ceil(u.hp/nm)>=9&&multOf(u.guard,S.foe)===0.5&&Math.ceil(maxHp()/u.dmg)>=8,`ティラノン HP${u.hp}：Lv50 で ★${Math.ceil(u.hp/st)}ターン、ふつう${Math.ceil(u.hp/nm)}ターン、反撃 ${Math.ceil(maxHp()/u.dmg)}ターン`);
+ S.foe.hp=500;uraLeave();ok(S.uraHp.ura_dino_tyranno===500&&S.foe===null,"はなれると きず を おぼえる");
+ S.sub="map";arriveSpot(iu);ok(S.foe.ura==="ura_dino_tyranno"&&S.foe.hp===500,"もういちど いくと きず は そのまま");
+ S.foe.hp=0;uraWin();ok(S.dex.ura_dino_tyranno&&S.sub==="caught"&&UI.caught==="ura_dino_tyranno"&&S.foe===null&&!uraHere(a)&&uraHere(areaOf("deep"))&&uraHere(areaOf("space")),"かつと ずかんに のり、もう 出ない（しんかい・うちゅう は まだ いる）");
+ syncBoss(a);ok(!S.explore.spots.some(s=>s.k==="ura"),"かったあとは 地図から 消える")}
+// もり の うらボス も 章を ぜんぶ 終えた あと（S.ch=11）に 出る
+{const a=areaOf("forest");ok(uraHere(a)&&uraOfArea(a).id==="ura_forest_tanuki","もり：クガーン の あとに タヌキーン");S.ch=10;ok(!uraHere(a),"クガーン を たおす までは 出ない");S.ch=11}
+// 読み込みなおし：キングの エリアで うらボス と たたかっている途中 → きず を おぼえる
+S=FRESH();migrate();S.ch=11;S.str=S.wise=S.world=S.heart=98;S.foe={ch:11,id:"ura_space_hebitsukai",ura:"ura_space_hebitsukai",name:"ヘビツカイン",hp:777,max:1400,dmg:17};migrate();
+ok(S.foe===null&&S.uraHp.ura_space_hebitsukai===777,"キングの エリアの うらボス戦の 途中で 閉じても、きず を おぼえる");
+// 古い セーブ：仮の うらボス（ura_grass など）の 記録が 残っていても、あたらしい うらボス は 出る。たたかいかけ は きず だけ 残って 落ちない
+S=FRESH();migrate();S.ch=7;S.str=S.wise=S.world=S.heart=68;S.dex.ura_grass={d:"2026-11-01",n:1};S.uraHp.ura_river=300;S.foe={ch:7,id:"ura_grass",ura:"ura_grass",name:"クモーン",hp:250,max:670,dmg:13};migrate();
+ok(S.foe===null&&uraHere(AREAS[0])&&uraOfArea(AREAS[0]).id==="ura_grass_mogura"&&uraOf("ura_grass")===null,"仮の うらボス を たおした 古い セーブ でも、モグラーン は 出る");
+// 古い セーブ：サメーン と たたかっている途中 → あたらしい ぬし（タツノオトシゴン）と さいしょから
+S=FRESH();migrate();S.ch=9;S.str=S.wise=S.world=S.heart=88;S.foe={ch:9,id:"sameen",ico:"🦈",name:"サメーン",hp:400,max:840,dmg:14,weak:"str",guard:"wise",src:"story"};migrate();
+ok(S.foe===null&&S.ch===9&&bossHere(areaOf("sea"))&&mkFoe(9).name==="タツノオトシゴン","サメーン戦の 途中だった 古い セーブ：たたかいかけ は 捨て、タツノオトシゴン と さいしょから");
+UI.instantWalk=false;
 
 console.log("== 5. 日替わり ==");
 S=FRESH();migrate();dayRoll();S.daily.done.num=1;S.daily.d="2000-01-01";
