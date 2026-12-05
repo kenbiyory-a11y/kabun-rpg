@@ -6,7 +6,8 @@
  * 古いキャッシュは activate 時に消え、開いている画面には「さいよみこみ」ボタンが出る。
  * あとから 読む 写真・絵（img/zukan・img/photo・img/chars）は IMG_CACHE に 入れ、版が 上がっても 消さない
  * （2026-11-14：前は 版つきの キャッシュに 入れていたので、更新の たびに 見た 写真が 消え、オフラインで 絵文字に 戻っていた）。
- * キャラの絵（img/chars）だけは、同じ 名前の まま 描き直す ことが あるので、版が 上がったら 取りなおす（2026-12-05。取れなければ 古い 絵を 出す）。
+ * キャラの絵（img/chars）だけは、同じ 名前の まま 描き直す ことが あるので、版が 上がったら 取りなおす（2026-12-05）。
+ * キーに 版を つけて しまい（…/hourin.png?kv=<VERSION>）、あたらしい 絵を しまえてから 前の ぶんを 消す。取れない・おそい ときは 前の 絵を 出す。
  */
 const VERSION = "2026-12-05-1";
 const CACHE = "kabun-app-" + VERSION;
@@ -15,7 +16,9 @@ const IMG_CACHE = "kabun-img-v1"; // 写真・キャラの絵。版（VERSION）
 const IMG_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // これより 古い 画像は、見たときに 裏で 取りなおす（差し替えた 絵が 古いままに ならないように）
 const isLazyImg = (url) => /\/img\/(zukan|photo|chars)\//.test(url.pathname);
 const isCharImg = (url) => /\/img\/chars\//.test(url.pathname);
-const IMG_WAIT_MS = 3000; // キャラの絵を 取りなおす とき、古い 絵が あれば ここまで 待つ。まにあわなければ 古い 絵を 出す（取りなおしは 裏で 続ける）
+const IMG_WAIT_MS = 1500; // キャラの絵を 取りなおす とき、前の 絵が あれば ここまで 待つ。まにあわなければ 前の 絵を 出す（取りなおしは 裏で 続ける）
+const charRefresh = new Map(); // 絵の 場所 → 取りなおし中の Promise（同じ 絵を 同時に 2回 取りに いかない）
+let netSlow = false; // いちど 待ち時間を すぎたら、つぎからは 待たずに 前の 絵を 出す（この SW が 起きている あいだ。取りなおせたら もどす）
 
 // GitHub Pages はサブパス（/リポジトリ名/）で配信されるので、すべて相対パスで書く
 const SHELL = [
@@ -140,6 +143,59 @@ self.addEventListener("message", (e) => {
 
 const isFont = (url) => url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
 
+// キャラの絵（img/chars）を 返す。キーは 版つき（…/hourin.png?kv=<VERSION>）。
+//  1) いまの 版の ぶんが あれば それを 返す（7日より 古ければ 裏で 取りなおす）
+//  2) 無ければ ネットから 取りなおす。前の 版の 絵（old）が あるなら IMG_WAIT_MS だけ 待ち、まにあわなければ old を 出す（取りなおしは 裏で 続く）
+//  3) 取りなおせなかった とき（オフライン・404・途中で 切れた）は old。old も 無ければ ふつうに 取りに いく（だめなら エラー → アプリが 絵文字に 切りかえる）
+async function charImage(e, cache, req, url) {
+  const plain = url.origin + url.pathname;
+  const key = new Request(plain + "?kv=" + encodeURIComponent(VERSION));
+  const hit = await cache.match(key);
+  if (hit) {
+    const t = Date.parse((hit.headers && hit.headers.get("date")) || "");
+    if (!(Date.now() - t < IMG_MAX_AGE)) e.waitUntil(refreshChar(cache, plain, key));
+    return hit;
+  }
+  const old = await cache.match(new Request(plain), { ignoreSearch: true, ignoreVary: true });
+  const net = refreshChar(cache, plain, key);
+  if (old) {
+    e.waitUntil(net);
+    if (netSlow) return old;
+    const done = await Promise.race([net, new Promise((r) => setTimeout(() => r("slow"), IMG_WAIT_MS))]);
+    if (done === "slow") { netSlow = true; return old; }
+  } else {
+    await net;
+  }
+  const now = await cache.match(key);
+  if (now) return now;
+  if (old) return old;
+  try { return await fetch(req); } catch (err) { return Response.error(); }
+}
+// キャラの絵を ネットから 取って、版つきの キーで しまう。しまえたら true（それから 前の 版の ぶんを 消す）。同じ 絵の 取りなおしは 1本に まとめる。
+// cache.put は 本体を 最後まで 受けとれた ときだけ 成功する。途中で 切れたら 失敗に なり、前の 絵は 消えずに 残る。
+// ネットへは 版つきの 名前で 取りに いく（配信側や ブラウザの キャッシュが 前の 絵を 返さない ように）
+function refreshChar(cache, plain, key) {
+  let p = charRefresh.get(plain);
+  if (!p) {
+    p = (async () => {
+      try {
+        const res = await fetch(new Request(key.url, { cache: "no-cache" }));
+        if (!res || !res.ok) return false;
+        await cache.put(key, res);
+        netSlow = false;
+        try {
+          const keys = await cache.keys();
+          await Promise.all(keys.filter((k) => { const u = new URL(k.url); return u.origin + u.pathname === plain && k.url !== key.url; }).map((k) => cache.delete(k)));
+        } catch (err) {}
+        return true;
+      } catch (err) { return false; }
+    })();
+    charRefresh.set(plain, p);
+    p.then(() => { charRefresh.delete(plain); });
+  }
+  return p;
+}
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -162,33 +218,13 @@ self.addEventListener("fetch", (e) => {
   if (isLazyImg(url)) {
     e.respondWith((async () => {
       const cache = await caches.open(IMG_CACHE);
-      // キャラの絵は キーに 版を つけて しまう（?kv=VERSION）。いまの 版の ぶんが あれば それを 返す。写真は いままで どおり 名前だけで さがす
-      const chr = isCharImg(url);
-      const plain = url.origin + url.pathname;
-      const key = chr ? new Request(plain + "?kv=" + encodeURIComponent(VERSION)) : req;
-      const hit = chr ? await cache.match(key) : await cache.match(req, { ignoreSearch: true });
-      const store = (res) => { if (res && res.ok) cache.put(key, res.clone()).catch(() => {}); return res; };
+      if (isCharImg(url)) return charImage(e, cache, req, url);
+      const hit = await cache.match(req, { ignoreSearch: true });
+      const store = (res) => { if (res && res.ok) cache.put(req, res.clone()).catch(() => {}); return res; };
       if (hit) {
         const t = Date.parse((hit.headers && hit.headers.get("date")) || "");
         if (!(Date.now() - t < IMG_MAX_AGE)) e.waitUntil(fetch(new Request(req.url, { cache: "no-cache" })).then(store).catch(() => null));
         return hit;
-      }
-      if (chr) {
-        // いまの 版の ぶんが 無い：前の 版で しまった 絵（old）が あっても、まず ネットから 取りなおす。取れたら 古い ぶんを 消して 入れかえる。
-        // オフライン・おそい とき は old を 出す（絵が 絵文字に 戻らない）。old も 無ければ ふつうに 取りに いく
-        const old = await cache.match(req, { ignoreSearch: true });
-        const swap = async (res) => {
-          if (res && res.ok) {
-            try { await cache.delete(new Request(plain), { ignoreSearch: true }); } catch (err) {}
-            try { await cache.put(key, res.clone()); } catch (err) {}
-          }
-          return res;
-        };
-        const net = fetch(new Request(req.url, { cache: "no-cache" })).then(swap).catch(() => null);
-        if (!old) { const res = await net; return res || Response.error(); }
-        e.waitUntil(net);
-        const fresh = await Promise.race([net, new Promise((done) => setTimeout(() => done(null), IMG_WAIT_MS))]);
-        return fresh && fresh.ok ? fresh : old;
       }
       try { return store(await fetch(req)); } catch (err) { return Response.error(); }
     })());
